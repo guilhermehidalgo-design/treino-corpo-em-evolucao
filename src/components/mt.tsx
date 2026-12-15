@@ -1,0 +1,108 @@
+import { useRouter } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+export const btnPrimary =
+  "flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-base font-bold uppercase tracking-wide text-primary-foreground transition active:scale-[0.99] disabled:opacity-50";
+export const btnSecondary =
+  "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-secondary px-4 text-sm font-semibold text-foreground transition active:scale-[0.99] disabled:opacity-50";
+export const fieldCls =
+  "h-14 w-full min-w-0 rounded-xl bg-secondary px-4 text-lg font-semibold text-foreground placeholder:font-normal placeholder:text-muted-foreground/50 outline-hidden focus-visible:ring-2 focus-visible:ring-primary";
+export const iconBtn =
+  "flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition hover:text-foreground active:bg-secondary disabled:opacity-30";
+
+export function Card({ className, ...p }: ComponentProps<"div">) {
+  return <div className={cn("rounded-2xl bg-card p-5", className)} {...p} />;
+}
+
+export function Field({ label, className, ...p }: ComponentProps<"input"> & { label: string }) {
+  return (
+    <label className="block min-w-0">
+      <span className="mb-2 block text-sm text-muted-foreground">{label}</span>
+      <input className={cn(fieldCls, className)} {...p} />
+    </label>
+  );
+}
+
+export type Tone = "up" | "flat" | "down";
+export function toneOf(n: number): Tone {
+  return n > 0.0001 ? "up" : n < -0.0001 ? "down" : "flat";
+}
+/** Selo de variação: verde para aumento, cinza para igual, cinza claro para queda (sem vermelho). */
+export function DeltaBadge({ tone = "up", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap",
+        tone === "up" && "bg-primary-soft text-primary",
+        tone === "flat" && "bg-secondary text-muted-foreground",
+        tone === "down" && "bg-secondary/60 text-subtle",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function Chip({ active, className, ...p }: ComponentProps<"button"> & { active?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={!!active}
+      className={cn(
+        "min-h-10 shrink-0 rounded-full px-4 text-sm font-medium transition",
+        active ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground",
+        className,
+      )}
+      {...p}
+    />
+  );
+}
+
+export function PageHeader({ title, back = true, right }: { title: string; back?: boolean; right?: ReactNode }) {
+  const router = useRouter();
+  return (
+    <header className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center pt-3 pb-4">
+      {back ? (
+        <button type="button" aria-label="Voltar" className={cn(iconBtn, "-ml-2")} onClick={() => router.history.back()}>
+          <ArrowLeft className="size-5" strokeWidth={1.75} />
+        </button>
+      ) : (
+        <span />
+      )}
+      <h1 className="truncate text-center text-base font-bold tracking-wide uppercase">{title}</h1>
+      <div className="flex justify-end">{right}</div>
+    </header>
+  );
+}
+
+export function EmptyState({ title, text, action }: { title: string; text: string; action?: ReactNode }) {
+  return (
+    <Card className="flex flex-col items-center gap-2 py-10 text-center">
+      <p className="text-lg font-semibold">{title}</p>
+      <p className="max-w-xs text-sm text-muted-foreground">{text}</p>
+      {action ? <div className="mt-4 w-full">{action}</div> : null}
+    </Card>
+  );
+}
+
+export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
+  return (
+    <div className="min-w-0 rounded-xl bg-secondary/50 p-3.5">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 truncate text-xl font-bold">{value}</p>
+      {sub ? <p className="mt-0.5 truncate text-xs text-muted-foreground">{sub}</p> : null}
+    </div>
+  );
+}
+
+export function Logo({ className }: { className?: string }) {
+  return (
+    <div className={className}>
+      <p className="text-3xl leading-none font-extrabold tracking-tight">MY TRAINING</p>
+      <p className="mt-1.5 text-sm tracking-wide text-muted-foreground">YOUR PERSONAL PERFORMANCE</p>
+    </div>
+  );
+}

@@ -10,33 +10,196 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
+import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
+import { Route as AuthenticatedPesoRouteImport } from './routes/_authenticated/peso'
+import { Route as AuthenticatedProgressaoRouteImport } from './routes/_authenticated/progressao'
+import { Route as AuthenticatedRegistrarRouteImport } from './routes/_authenticated/registrar'
+import { Route as AuthenticatedEditarTreinoTreinoIdRouteImport } from './routes/_authenticated/editar-treino/$treinoId'
+import { Route as AuthenticatedHistoricoIndexRouteImport } from './routes/_authenticated/historico/index'
+import { Route as AuthenticatedHistoricoTreinoIdRouteImport } from './routes/_authenticated/historico/$treinoId'
+import { Route as AuthenticatedTreinosIndexRouteImport } from './routes/_authenticated/treinos/index'
+import { Route as AuthenticatedTreinosFichaIdRouteImport } from './routes/_authenticated/treinos/$fichaId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedInicioRoute = AuthenticatedInicioRouteImport.update({
+  id: '/inicio',
+  path: '/inicio',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPesoRoute = AuthenticatedPesoRouteImport.update({
+  id: '/peso',
+  path: '/peso',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedProgressaoRoute = AuthenticatedProgressaoRouteImport.update({
+  id: '/progressao',
+  path: '/progressao',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedRegistrarRoute = AuthenticatedRegistrarRouteImport.update({
+  id: '/registrar',
+  path: '/registrar',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedEditarTreinoTreinoIdRoute =
+  AuthenticatedEditarTreinoTreinoIdRouteImport.update({
+    id: '/editar-treino/$treinoId',
+    path: '/editar-treino/$treinoId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedHistoricoIndexRoute =
+  AuthenticatedHistoricoIndexRouteImport.update({
+    id: '/historico/',
+    path: '/historico/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedHistoricoTreinoIdRoute =
+  AuthenticatedHistoricoTreinoIdRouteImport.update({
+    id: '/historico/$treinoId',
+    path: '/historico/$treinoId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedTreinosIndexRoute =
+  AuthenticatedTreinosIndexRouteImport.update({
+    id: '/treinos/',
+    path: '/treinos/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedTreinosFichaIdRoute =
+  AuthenticatedTreinosFichaIdRouteImport.update({
+    id: '/treinos/$fichaId',
+    path: '/treinos/$fichaId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/inicio': typeof AuthenticatedInicioRoute
+  '/perfil': typeof AuthenticatedPerfilRoute
+  '/peso': typeof AuthenticatedPesoRoute
+  '/progressao': typeof AuthenticatedProgressaoRoute
+  '/registrar': typeof AuthenticatedRegistrarRoute
+  '/editar-treino/$treinoId': typeof AuthenticatedEditarTreinoTreinoIdRoute
+  '/historico/$treinoId': typeof AuthenticatedHistoricoTreinoIdRoute
+  '/treinos/$fichaId': typeof AuthenticatedTreinosFichaIdRoute
+  '/historico/': typeof AuthenticatedHistoricoIndexRoute
+  '/treinos/': typeof AuthenticatedTreinosIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/inicio': typeof AuthenticatedInicioRoute
+  '/perfil': typeof AuthenticatedPerfilRoute
+  '/peso': typeof AuthenticatedPesoRoute
+  '/progressao': typeof AuthenticatedProgressaoRoute
+  '/registrar': typeof AuthenticatedRegistrarRoute
+  '/editar-treino/$treinoId': typeof AuthenticatedEditarTreinoTreinoIdRoute
+  '/historico/$treinoId': typeof AuthenticatedHistoricoTreinoIdRoute
+  '/treinos/$fichaId': typeof AuthenticatedTreinosFichaIdRoute
+  '/historico': typeof AuthenticatedHistoricoIndexRoute
+  '/treinos': typeof AuthenticatedTreinosIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/inicio': typeof AuthenticatedInicioRoute
+  '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
+  '/_authenticated/peso': typeof AuthenticatedPesoRoute
+  '/_authenticated/progressao': typeof AuthenticatedProgressaoRoute
+  '/_authenticated/registrar': typeof AuthenticatedRegistrarRoute
+  '/_authenticated/editar-treino/$treinoId': typeof AuthenticatedEditarTreinoTreinoIdRoute
+  '/_authenticated/historico/$treinoId': typeof AuthenticatedHistoricoTreinoIdRoute
+  '/_authenticated/treinos/$fichaId': typeof AuthenticatedTreinosFichaIdRoute
+  '/_authenticated/historico/': typeof AuthenticatedHistoricoIndexRoute
+  '/_authenticated/treinos/': typeof AuthenticatedTreinosIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/inicio'
+    | '/perfil'
+    | '/peso'
+    | '/progressao'
+    | '/registrar'
+    | '/editar-treino/$treinoId'
+    | '/historico/$treinoId'
+    | '/treinos/$fichaId'
+    | '/historico/'
+    | '/treinos/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/inicio'
+    | '/perfil'
+    | '/peso'
+    | '/progressao'
+    | '/registrar'
+    | '/editar-treino/$treinoId'
+    | '/historico/$treinoId'
+    | '/treinos/$fichaId'
+    | '/historico'
+    | '/treinos'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/reset-password'
+    | '/_authenticated/inicio'
+    | '/_authenticated/perfil'
+    | '/_authenticated/peso'
+    | '/_authenticated/progressao'
+    | '/_authenticated/registrar'
+    | '/_authenticated/editar-treino/$treinoId'
+    | '/_authenticated/historico/$treinoId'
+    | '/_authenticated/treinos/$fichaId'
+    | '/_authenticated/historico/'
+    | '/_authenticated/treinos/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +211,135 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/inicio': {
+      id: '/_authenticated/inicio'
+      path: '/inicio'
+      fullPath: '/inicio'
+      preLoaderRoute: typeof AuthenticatedInicioRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/perfil': {
+      id: '/_authenticated/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof AuthenticatedPerfilRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/peso': {
+      id: '/_authenticated/peso'
+      path: '/peso'
+      fullPath: '/peso'
+      preLoaderRoute: typeof AuthenticatedPesoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/progressao': {
+      id: '/_authenticated/progressao'
+      path: '/progressao'
+      fullPath: '/progressao'
+      preLoaderRoute: typeof AuthenticatedProgressaoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/registrar': {
+      id: '/_authenticated/registrar'
+      path: '/registrar'
+      fullPath: '/registrar'
+      preLoaderRoute: typeof AuthenticatedRegistrarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/editar-treino/$treinoId': {
+      id: '/_authenticated/editar-treino/$treinoId'
+      path: '/editar-treino/$treinoId'
+      fullPath: '/editar-treino/$treinoId'
+      preLoaderRoute: typeof AuthenticatedEditarTreinoTreinoIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/historico/': {
+      id: '/_authenticated/historico/'
+      path: '/historico'
+      fullPath: '/historico/'
+      preLoaderRoute: typeof AuthenticatedHistoricoIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/historico/$treinoId': {
+      id: '/_authenticated/historico/$treinoId'
+      path: '/historico/$treinoId'
+      fullPath: '/historico/$treinoId'
+      preLoaderRoute: typeof AuthenticatedHistoricoTreinoIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/treinos/': {
+      id: '/_authenticated/treinos/'
+      path: '/treinos'
+      fullPath: '/treinos/'
+      preLoaderRoute: typeof AuthenticatedTreinosIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/treinos/$fichaId': {
+      id: '/_authenticated/treinos/$fichaId'
+      path: '/treinos/$fichaId'
+      fullPath: '/treinos/$fichaId'
+      preLoaderRoute: typeof AuthenticatedTreinosFichaIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
+  AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
+  AuthenticatedPesoRoute: typeof AuthenticatedPesoRoute
+  AuthenticatedProgressaoRoute: typeof AuthenticatedProgressaoRoute
+  AuthenticatedRegistrarRoute: typeof AuthenticatedRegistrarRoute
+  AuthenticatedEditarTreinoTreinoIdRoute: typeof AuthenticatedEditarTreinoTreinoIdRoute
+  AuthenticatedHistoricoTreinoIdRoute: typeof AuthenticatedHistoricoTreinoIdRoute
+  AuthenticatedTreinosFichaIdRoute: typeof AuthenticatedTreinosFichaIdRoute
+  AuthenticatedHistoricoIndexRoute: typeof AuthenticatedHistoricoIndexRoute
+  AuthenticatedTreinosIndexRoute: typeof AuthenticatedTreinosIndexRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedInicioRoute: AuthenticatedInicioRoute,
+  AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
+  AuthenticatedPesoRoute: AuthenticatedPesoRoute,
+  AuthenticatedProgressaoRoute: AuthenticatedProgressaoRoute,
+  AuthenticatedRegistrarRoute: AuthenticatedRegistrarRoute,
+  AuthenticatedEditarTreinoTreinoIdRoute:
+    AuthenticatedEditarTreinoTreinoIdRoute,
+  AuthenticatedHistoricoTreinoIdRoute: AuthenticatedHistoricoTreinoIdRoute,
+  AuthenticatedTreinosFichaIdRoute: AuthenticatedTreinosFichaIdRoute,
+  AuthenticatedHistoricoIndexRoute: AuthenticatedHistoricoIndexRoute,
+  AuthenticatedTreinosIndexRoute: AuthenticatedTreinosIndexRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
