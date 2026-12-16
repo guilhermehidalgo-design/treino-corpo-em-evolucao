@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAction } from "@/hooks/use-app-data";
-import { saveWeight, type WeightEntry } from "@/lib/data";
+import { saveCommitment, saveWeight, type Commitment, type WeightEntry } from "@/lib/data";
 import { fmtNum, parseDecimal, todayStr } from "@/lib/format";
 import { btnPrimary, Field } from "./mt";
 
@@ -195,6 +195,62 @@ function WeightForm({ entry, onDone }: { entry: WeightEntry | null; onDone: () =
         onChange={(e) => setKg(e.target.value)}
         autoFocus={!entry}
       />
+      {error ? <p className="text-sm text-muted-foreground">{error}</p> : null}
+      <button type="submit" className={btnPrimary} disabled={save.isPending}>
+        {save.isPending ? "Salvando…" : "Salvar"}
+      </button>
+    </form>
+  );
+}
+
+export function CommitmentDialog({
+  open,
+  onOpenChange,
+  entry,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  entry?: Commitment | null;
+}) {
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={entry ? "Editar compromisso" : "Novo compromisso"}
+      description="Provas e desafios ficam guardados no seu perfil."
+    >
+      {open ? <CommitmentForm entry={entry ?? null} onDone={() => onOpenChange(false)} /> : null}
+    </FormDialog>
+  );
+}
+function CommitmentForm({ entry, onDone }: { entry: Commitment | null; onDone: () => void }) {
+  const [name, setName] = useState(entry?.name ?? "");
+  const [distance, setDistance] = useState(entry?.distance ?? "");
+  const [goal, setGoal] = useState(entry?.personal_goal ?? "");
+  const [date, setDate] = useState(entry?.event_date ?? "");
+  const [error, setError] = useState("");
+  const save = useAction(saveCommitment, ["commitments"], { success: "Compromisso salvo.", onDone });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return setError("Informe o nome do evento.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return setError("Informe a data do evento.");
+    setError("");
+    save.mutate({
+      ...(entry ? { id: entry.id } : {}),
+      name: name.trim(),
+      distance: distance.trim() || null,
+      personal_goal: goal.trim() || null,
+      event_date: date,
+    });
+  };
+  return (
+    <form className="space-y-4" onSubmit={submit} noValidate>
+      <Field label="Nome do evento" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoFocus={!entry} />
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Distância (opcional)" placeholder="21 km" value={distance} onChange={(e) => setDistance(e.target.value)} maxLength={30} />
+        <Field label="Data do evento" type="date" className="text-base" value={date} onChange={(e) => setDate(e.target.value)} />
+      </div>
+      <Field label="Objetivo pessoal (opcional)" placeholder="Completar a prova" value={goal} onChange={(e) => setGoal(e.target.value)} maxLength={140} />
       {error ? <p className="text-sm text-muted-foreground">{error}</p> : null}
       <button type="submit" className={btnPrimary} disabled={save.isPending}>
         {save.isPending ? "Salvando…" : "Salvar"}

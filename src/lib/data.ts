@@ -50,6 +50,18 @@ export interface Profile {
   last_progress_exercise_key: string | null;
 }
 
+export interface WeeklyGoal {
+  week_start: string;
+  goal: number;
+}
+export interface Commitment {
+  id: string;
+  name: string;
+  distance: string | null;
+  personal_goal: string | null;
+  event_date: string;
+}
+
 function fail(error: { message: string } | null): void {
   if (error) throw new Error(error.message);
 }
@@ -159,12 +171,31 @@ async function fetchProfile(): Promise<Profile> {
   };
 }
 
+async function fetchGoals(): Promise<WeeklyGoal[]> {
+  const { data, error } = await supabase.from("weekly_goals").select("week_start, goal").order("week_start");
+  fail(error);
+  return data ?? [];
+}
+
+async function fetchCommitments(): Promise<Commitment[]> {
+  const { data, error } = await supabase
+    .from("commitments")
+    .select("id, name, distance, personal_goal, event_date")
+    .order("event_date")
+    .order("id");
+  fail(error);
+  return data ?? [];
+}
+
 const staleTime = 30_000;
 export const workoutsQuery = queryOptions({ queryKey: ["workouts"], queryFn: fetchWorkouts, staleTime });
 export const templatesQuery = queryOptions({ queryKey: ["templates"], queryFn: fetchTemplates, staleTime });
 export const exercisesQuery = queryOptions({ queryKey: ["exercises"], queryFn: fetchExercises, staleTime });
 export const weightsQuery = queryOptions({ queryKey: ["weights"], queryFn: fetchWeights, staleTime });
 export const profileQuery = queryOptions({ queryKey: ["profile"], queryFn: fetchProfile, staleTime });
+
+export const goalsQuery = queryOptions({ queryKey: ["goals"], queryFn: fetchGoals, staleTime });
+export const commitmentsQuery = queryOptions({ queryKey: ["commitments"], queryFn: fetchCommitments, staleTime });
 
 // ---------- Fichas e exercícios ----------
 
@@ -265,4 +296,34 @@ export async function saveProfile(v: Partial<Profile>): Promise<void> {
   fail(
     (await supabase.from("profiles").upsert({ id: data.user.id, ...v, updated_at: new Date().toISOString() })).error,
   );
+}
+
+// ---------- Meta semanal ----------
+
+/** Grava a meta a partir da semana informada (segunda-feira); as semanas anteriores mantêm a meta que tinham. */
+export async function saveWeeklyGoal(v: { weekStart: string; goal: number }): Promise<void> {
+  fail(
+    (
+      await supabase
+        .from("weekly_goals")
+        .upsert({ week_start: v.weekStart, goal: v.goal, updated_at: new Date().toISOString() }, { onConflict: "user_id,week_start" })
+    ).error,
+  );
+}
+
+// ---------- Compromissos ----------
+
+export async function saveCommitment(v: {
+  id?: string;
+  name: string;
+  distance: string | null;
+  personal_goal: string | null;
+  event_date: string;
+}): Promise<void> {
+  const row = { name: v.name, distance: v.distance, personal_goal: v.personal_goal, event_date: v.event_date };
+  const res = v.id ? await supabase.from("commitments").update(row).eq("id", v.id) : await supabase.from("commitments").insert(row);
+  fail(res.error);
+}
+export async function deleteCommitment(id: string): Promise<void> {
+  fail((await supabase.from("commitments").delete().eq("id", id)).error);
 }

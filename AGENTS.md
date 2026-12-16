@@ -38,3 +38,4 @@ use the editor.
 - The in-progress workout draft is kept in localStorage (`src/lib/draft.ts`) and only reaches the database on finish. Why: protects against accidental navigation at the gym.
 - Colors come only from tokens in `src/styles.css` (dark-only theme); charts use `TrendChart`/`Sparkline`. Why: every chart must be the brand green.
 - Route files use folders under `src/routes/_authenticated/`; filter/tab state lives in search params built with `clean()` from `src/lib/head.ts`.
+- The weekly workout goal has no standalone "current" column: `weekly_goals` stores the goal from the Monday it was set, and `goalForWeek` in `src/lib/calc.ts` resolves any week from it. Why: changing the goal must never rewrite past weeks.

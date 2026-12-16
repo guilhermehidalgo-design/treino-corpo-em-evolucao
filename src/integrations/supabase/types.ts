@@ -14,6 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      commitments: {
+        Row: {
+          created_at: string
+          distance: string | null
+          event_date: string
+          id: string
+          name: string
+          personal_goal: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          distance?: string | null
+          event_date: string
+          id?: string
+          name: string
+          personal_goal?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          distance?: string | null
+          event_date?: string
+          id?: string
+          name?: string
+          personal_goal?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       exercises: {
         Row: {
           created_at: string
@@ -106,6 +137,34 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      weekly_goals: {
+        Row: {
+          created_at: string
+          goal: number
+          id: string
+          updated_at: string
+          user_id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          goal: number
+          id?: string
+          updated_at?: string
+          user_id?: string
+          week_start: string
+        }
+        Update: {
+          created_at?: string
+          goal?: number
+          id?: string
+          updated_at?: string
+          user_id?: string
+          week_start?: string
+        }
+        Relationships: []
       }
       weight_entries: {
         Row: {

@@ -149,3 +149,69 @@ export function weekStreaks(dates: string[], today: string): { current: number; 
   }
   return { current, longest };
 }
+
+// ---------- Meta semanal ----------
+
+export const DEFAULT_WEEKLY_GOAL = 3;
+
+/** Segunda-feira (yyyy-MM-dd) da semana de uma data local. */
+export function weekStart(date: string): string {
+  return new Date((weekIndex(date) * 7 - 3) * 86400000).toISOString().slice(0, 10);
+}
+
+export interface GoalEntry {
+  week_start: string;
+  goal: number;
+}
+/**
+ * Meta usada em uma semana: a definição mais recente feita até aquela semana.
+ * Uma mudança posterior não altera semanas anteriores; sem definição vale o padrão (3).
+ */
+export function goalForWeek(entries: GoalEntry[], date: string): number {
+  const week = weekStart(date);
+  let best: GoalEntry | undefined;
+  for (const e of entries) {
+    if (e.week_start <= week && (!best || e.week_start > best.week_start)) best = e;
+  }
+  return best?.goal ?? DEFAULT_WEEKLY_GOAL;
+}
+
+export interface WeeklyGoalProgress {
+  done: number;
+  goal: number;
+  remaining: number;
+  percent: number;
+  reached: boolean;
+}
+/** Progresso da meta na semana (segunda a domingo) de `today`. Cada treino conta uma vez. */
+export function weeklyGoalProgress(workouts: { id: string; workout_date: string }[], goal: number, today: string): WeeklyGoalProgress {
+  const week = weekIndex(today);
+  const ids = new Set<string>();
+  for (const w of workouts) if (weekIndex(w.workout_date) === week) ids.add(w.id);
+  const done = ids.size;
+  return {
+    done,
+    goal,
+    remaining: Math.max(0, goal - done),
+    percent: goal > 0 ? Math.min(100, Math.round((done / goal) * 100)) : 0,
+    reached: done >= goal,
+  };
+}
+
+// ---------- Compromissos ----------
+
+/** Dias entre duas datas locais (0 = hoje, negativo = já passou). */
+export function daysUntil(date: string, today: string): number {
+  const n = (s: string) => {
+    const [y, m, d] = s.split("-").map(Number);
+    return Math.round(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1) / 86400000);
+  };
+  return n(date) - n(today);
+}
+
+/** Próximos (hoje em diante, o mais próximo primeiro) e realizados (data já passou, o mais recente primeiro). */
+export function splitCommitments<T extends { event_date: string }>(list: T[], today: string): { upcoming: T[]; past: T[] } {
+  const upcoming = list.filter((c) => c.event_date >= today).sort((a, b) => a.event_date.localeCompare(b.event_date));
+  const past = list.filter((c) => c.event_date < today).sort((a, b) => b.event_date.localeCompare(a.event_date));
+  return { upcoming, past };
+}

@@ -8,6 +8,13 @@
       "when": 1797293517817,
       "tag": "0000_create_my_training_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797380001456,
+      "tag": "0001_weekly_goals_and_commitments",
+      "breakpoints": true
     }
   ]
 }

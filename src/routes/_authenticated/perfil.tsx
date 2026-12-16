@@ -1,13 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, LineChart, LogOut, Scale } from "lucide-react";
+import { ChevronRight, LineChart, LogOut, Pencil, Plus, Scale, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { btnPrimary, btnSecondary, Card, Field, PageHeader, Stat } from "@/components/mt";
-import { useAction, useProfile, useWeights } from "@/hooks/use-app-data";
+import { CommitmentDialog, ConfirmDialog } from "@/components/dialogs";
+import { btnPrimary, btnSecondary, Card, Field, iconBtn, PageHeader, Stat } from "@/components/mt";
+import { useAction, useCommitments, useGoals, useProfile, useWeights } from "@/hooks/use-app-data";
 import { supabase } from "@/integrations/supabase/client";
-import { saveProfile, saveWeight } from "@/lib/data";
-import { fmtNum, parseDecimal, todayStr } from "@/lib/format";
+import { daysUntil, goalForWeek, splitCommitments, weekStart } from "@/lib/calc";
+import { deleteCommitment, saveProfile, saveWeeklyGoal, saveWeight, type Commitment } from "@/lib/data";
+import { fmtDayLong, fmtNum, parseDecimal, todayStr } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/_authenticated/perfil")({
@@ -22,11 +24,20 @@ function Perfil() {
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const current = weights[0];
+  const goals = useGoals();
+  const commitments = useCommitments();
+  const today = todayStr();
+  const currentGoal = goalForWeek(goals, today);
+  const { upcoming, past } = splitCommitments(commitments, today);
+  const [dialog, setDialog] = useState<{ open: boolean; entry: Commitment | null }>({ open: false, entry: null });
+  const [removing, setRemoving] = useState<Commitment | null>(null);
+  const del = useAction(deleteCommitment, ["commitments"], { success: "Compromisso excluído." });
 
   const [name, setName] = useState(profile.full_name);
   const [age, setAge] = useState(profile.age?.toString() ?? "");
   const [height, setHeight] = useState(profile.height_cm === null ? "" : fmtNum(profile.height_cm, 1));
   const [weight, setWeight] = useState(current ? fmtNum(current.weight_kg) : "");
+  const [goal, setGoal] = useState(String(currentGoal));
 
   const save = useAction(
     async () => {
@@ -36,8 +47,11 @@ function Perfil() {
       await saveProfile({ full_name: name.trim(), age: a, height_cm: h });
       // Um peso diferente vira uma nova pesagem de hoje; as anteriores ficam no histórico.
       if (kg !== null && kg !== current?.weight_kg) await saveWeight({ date: todayStr(), kg });
+      // A nova meta vale a partir desta semana; as semanas anteriores mantêm a meta que tinham.
+      const g = Number(goal);
+      if (g !== currentGoal || goals.length === 0) await saveWeeklyGoal({ weekStart: weekStart(todayStr()), goal: g });
     },
-    ["profile", "weights"],
+    ["profile", "weights", "goals"],
     { success: "Perfil atualizado." },
   );
 
@@ -50,6 +64,8 @@ function Perfil() {
     if (a !== null && (!Number.isInteger(a) || a < 10 || a > 120)) return void toast.error("Informe uma idade válida.");
     if (height.trim() && (h === null || h < 80 || h > 260)) return void toast.error("Informe a altura em centímetros, por exemplo 178.");
     if (weight.trim() && (kg === null || kg <= 0 || kg > 500)) return void toast.error("Informe um peso válido, por exemplo 78,5.");
+    const g = Number(goal);
+    if (!goal.trim() || !Number.isInteger(g) || g < 1 || g > 14) return void toast.error("Informe a meta semanal em treinos, de 1 a 14.");
     save.mutate(undefined);
   };
 
@@ -95,15 +111,106 @@ function Perfil() {
         </div>
         <Field label="Peso atual (kg)" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} maxLength={6} />
         <p className="text-sm text-muted-foreground">Alterar o peso aqui cria uma nova pesagem de hoje na Evolução do Peso.</p>
+        <Field
+          label="Meta semanal de treinos"
+          inputMode="numeric"
+          value={goal}
+          onChange={(e) => setGoal(e.target.value.replace(/\D/g, "").slice(0, 2))}
+        />
+        <p className="text-sm text-muted-foreground">
+          Quantos treinos você quer fazer por semana, de segunda a domingo. Mudar a meta vale a partir desta semana.
+        </p>
         <button type="submit" className={btnPrimary} disabled={save.isPending}>
           {save.isPending ? "Salvando…" : "Salvar"}
         </button>
       </form>
 
-      <button type="button" className={`${btnSecondary} mt-6`} onClick={() => void signOut()}>
+      <section id="compromissos" className="mt-8 scroll-mt-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <h2 className="label-caps">Meus compromissos</h2>
+          <button
+            type="button"
+            className="flex min-h-10 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm font-semibold"
+            onClick={() => setDialog({ open: true, entry: null })}
+          >
+            <Plus className="size-4" strokeWidth={2} />
+            Adicionar
+          </button>
+        </div>
+        {commitments.length === 0 ? (
+          <Card className="mt-3">
+            <p className="font-semibold">Nenhum compromisso cadastrado.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Adicione sua próxima prova ou desafio para acompanhar a contagem regressiva no Início.</p>
+          </Card>
+        ) : null}
+        <CommitmentList title="Próximos eventos" items={upcoming} today={today} onEdit={(c) => setDialog({ open: true, entry: c })} onRemove={setRemoving} />
+        <CommitmentList title="Eventos realizados" items={past} today={today} onEdit={(c) => setDialog({ open: true, entry: c })} onRemove={setRemoving} />
+      </section>
+
+      <CommitmentDialog open={dialog.open} entry={dialog.entry} onOpenChange={(open) => setDialog((d) => ({ ...d, open }))} />
+      <ConfirmDialog
+        open={!!removing}
+        onOpenChange={() => setRemoving(null)}
+        title="Excluir este compromisso?"
+        text="Ele sai da sua lista de eventos e não poderá ser recuperado."
+        onConfirm={() => removing && del.mutate(removing.id)}
+      />
+
+      <button type="button" className={`${btnSecondary} mt-8`} onClick={() => void signOut()}>
         <LogOut className="size-4" strokeWidth={1.75} />
         Sair da conta
       </button>
+    </div>
+  );
+}
+
+function CommitmentList({
+  title,
+  items,
+  today,
+  onEdit,
+  onRemove,
+}: {
+  title: string;
+  items: Commitment[];
+  today: string;
+  onEdit: (c: Commitment) => void;
+  onRemove: (c: Commitment) => void;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <div className="mt-4">
+      <h3 className="mb-2 text-sm text-muted-foreground">{title}</h3>
+      <ul className="space-y-2">
+        {items.map((c) => {
+          const days = daysUntil(c.event_date, today);
+          return (
+            <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 rounded-2xl bg-card py-3 pr-1 pl-5">
+              <div className="min-w-0">
+                <p className="font-semibold break-words">{c.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {fmtDayLong(c.event_date)}
+                  {c.distance ? ` • ${c.distance}` : ""}
+                </p>
+                {c.personal_goal ? <p className="mt-0.5 text-sm break-words text-muted-foreground">Objetivo: {c.personal_goal}</p> : null}
+                {days >= 0 ? (
+                  <p className="mt-1 text-sm font-semibold text-primary">
+                    {days === 0 ? "É hoje!" : days === 1 ? "Falta 1 dia" : `Faltam ${days} dias`}
+                  </p>
+                ) : null}
+              </div>
+              <div className="flex">
+                <button type="button" aria-label={`Editar ${c.name}`} className={iconBtn} onClick={() => onEdit(c)}>
+                  <Pencil className="size-4" strokeWidth={1.75} />
+                </button>
+                <button type="button" aria-label={`Excluir ${c.name}`} className={iconBtn} onClick={() => onRemove(c)}>
+                  <Trash2 className="size-4" strokeWidth={1.75} />
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

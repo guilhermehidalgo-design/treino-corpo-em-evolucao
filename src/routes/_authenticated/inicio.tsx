@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, ClipboardList, Dumbbell, History, Layers, LineChart, PlusCircle, Scale, Trophy } from "lucide-react";
+import { ChevronRight, ClipboardList, Dumbbell, History, Layers, Flag, LineChart, PlusCircle, Scale, Target, Trophy } from "lucide-react";
 import { useMemo } from "react";
 import { Sparkline } from "@/components/line-chart";
 import { Card, DeltaBadge, toneOf } from "@/components/mt";
 import { WorkoutCalendar } from "@/components/workout-calendar";
-import { useHistory, useProfile, useWeights, useWorkouts } from "@/hooks/use-app-data";
-import { isLoadRecord, sessionMetrics, weekIndex, weekStreaks } from "@/lib/calc";
+import { useCommitments, useGoals, useHistory, useProfile, useWeights, useWorkouts } from "@/hooks/use-app-data";
+import { daysUntil, goalForWeek, isLoadRecord, sessionMetrics, splitCommitments, weekIndex, weeklyGoalProgress, weekStreaks } from "@/lib/calc";
 import { groupByDate, sumTotals, workoutTotals } from "@/lib/derive";
 import { addDaysStr, dayStr, fmtDayMonth, fmtKg, fmtNum, fmtShort, fmtSigned, fmtWeekdayLong, parseDay, todayStr } from "@/lib/format";
 import { pageHead } from "@/lib/head";
@@ -22,6 +22,12 @@ function Inicio() {
   const profile = useProfile();
   const navigate = Route.useNavigate();
   const today = todayStr();
+  const goals = useGoals();
+  const commitments = useCommitments();
+  // Mesmos treinos do histórico; a meta é a que vale para a semana atual.
+  const goal = weeklyGoalProgress(workouts, goalForWeek(goals, today), today);
+  const next = splitCommitments(commitments, today).upcoming[0];
+  const nextDays = next ? daysUntil(next.event_date, today) : 0;
 
   const d = useMemo(() => {
     const ym = today.slice(0, 7);
@@ -104,6 +110,60 @@ function Inicio() {
           sub={`Maior sequência: ${d.streak.longest}`}
         />
       </div>
+
+      <Card className={goal.reached ? "bg-primary-soft ring-1 ring-primary" : ""}>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <p className={goal.reached ? "label-caps text-primary" : "label-caps"}>
+            {goal.reached ? "Meta semanal concluída!" : "Meta semanal"}
+          </p>
+          <Target className="size-5 text-primary" strokeWidth={1.75} />
+        </div>
+        <p className="mt-3 text-4xl font-bold">
+          <span className="text-primary">{goal.done}</span> / {goal.goal}{" "}
+          <span className="text-base font-semibold tracking-wide text-muted-foreground">{goal.goal === 1 ? "TREINO" : "TREINOS"}</span>
+        </p>
+        <div
+          role="progressbar"
+          aria-label="Progresso da meta semanal"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={goal.percent}
+          className="mt-4 h-2.5 overflow-hidden rounded-full bg-secondary"
+        >
+          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${goal.percent}%` }} />
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {goal.reached
+            ? `${goal.done} de ${goal.goal} ${goal.goal === 1 ? "treino realizado" : "treinos realizados"}.`
+            : goal.remaining === 1
+              ? "Falta 1 treino para atingir sua meta."
+              : `Faltam ${goal.remaining} treinos para atingir sua meta.`}
+        </p>
+      </Card>
+
+      <Link to="/perfil" hash="compromissos" className="block">
+        <Card>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <p className="label-caps">Próximo desafio</p>
+            <Flag className="size-5 text-primary" strokeWidth={1.75} />
+          </div>
+          {next ? (
+            <>
+              <p className="mt-3 text-xl leading-tight font-bold break-words uppercase">{next.name}</p>
+              {next.distance ? <p className="mt-1 font-semibold tracking-wide text-muted-foreground uppercase">{next.distance}</p> : null}
+              <p className="mt-3 text-2xl font-bold tracking-wide text-primary">
+                {nextDays === 0 ? "É HOJE!" : nextDays === 1 ? "FALTA 1 DIA" : `FALTAM ${nextDays} DIAS`}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {fmtDayMonth(next.event_date)}
+                {next.personal_goal ? ` • Objetivo: ${next.personal_goal}` : ""}
+              </p>
+            </>
+          ) : (
+            <p className="mt-2 text-muted-foreground">Nenhum compromisso cadastrado. Toque para adicionar seu próximo desafio.</p>
+          )}
+        </Card>
+      </Link>
 
       <Link to="/peso" className="block">
         <Card>

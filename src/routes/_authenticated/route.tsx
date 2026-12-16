@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { Dumbbell, History, Home, User } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { exercisesQuery, profileQuery, templatesQuery, weightsQuery, workoutsQuery } from "@/lib/data";
+import { commitmentsQuery, exercisesQuery, goalsQuery, profileQuery, templatesQuery, weightsQuery, workoutsQuery } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -19,6 +19,8 @@ export const Route = createFileRoute("/_authenticated")({
       queryClient.ensureQueryData(exercisesQuery),
       queryClient.ensureQueryData(weightsQuery),
       queryClient.ensureQueryData(profileQuery),
+      queryClient.ensureQueryData(goalsQuery),
+      queryClient.ensureQueryData(commitmentsQuery),
     ]).then(() => null),
   pendingComponent: () => (
     <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">Carregando…</div>
