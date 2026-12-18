@@ -33,6 +33,7 @@ export interface TemplateExercise {
 export interface Template {
   id: string;
   name: string;
+  created_at: string;
   exercises: TemplateExercise[];
 }
 export interface Exercise {
@@ -49,6 +50,8 @@ export interface Profile {
   age: number | null;
   height_cm: number | null;
   last_progress_exercise_key: string | null;
+  /** Data de nascimento (yyyy-MM-dd). Fica nos dados da conta de login, não na tabela profiles. */
+  birth_date: string | null;
 }
 
 export interface WeeklyGoal {
@@ -117,12 +120,13 @@ async function fetchWorkouts(): Promise<Workout[]> {
 async function fetchTemplates(): Promise<Template[]> {
   const { data, error } = await supabase
     .from("workout_templates")
-    .select("id, name, template_exercises(id, exercise_id, position, exercises(name))")
+    .select("id, name, created_at, template_exercises(id, exercise_id, position, exercises(name))")
     .order("created_at");
   fail(error);
   return (data ?? []).map((t) => ({
     id: t.id,
     name: t.name,
+    created_at: t.created_at,
     exercises: [...t.template_exercises]
       .sort((a, b) => a.position - b.position)
       .map((e) => ({
@@ -159,12 +163,14 @@ async function fetchWeights(): Promise<WeightEntry[]> {
 }
 
 async function fetchProfile(): Promise<Profile> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("full_name, age, height_cm, last_progress_exercise_key")
-    .maybeSingle();
+  const [{ data, error }, { data: auth }] = await Promise.all([
+    supabase.from("profiles").select("full_name, age, height_cm, last_progress_exercise_key").maybeSingle(),
+    supabase.auth.getSession(),
+  ]);
   fail(error);
+  const birth: unknown = auth.session?.user.user_metadata?.["birth_date"];
   return {
+    birth_date: typeof birth === "string" && /^\d{4}-\d{2}-\d{2}$/.test(birth) ? birth : null,
     full_name: data?.full_name ?? "",
     age: data?.age ?? null,
     height_cm: data?.height_cm == null ? null : Number(data.height_cm),
@@ -206,12 +212,13 @@ export interface Supplement {
   start_date: string;
   end_date: string | null;
   deleted_on: string | null;
+  created_at: string;
 }
 
 async function fetchSupplements(): Promise<Supplement[]> {
   const { data, error } = await supabase
     .from("supplements")
-    .select("id, name, dosage, notes, start_date, end_date, deleted_on")
+    .select("id, name, dosage, notes, start_date, end_date, deleted_on, created_at")
     .order("created_at")
     .order("id");
   fail(error);
@@ -363,9 +370,12 @@ export async function deleteWeight(id: string): Promise<void> {
 
 // ---------- Perfil ----------
 
-export async function saveProfile(v: Partial<Profile>): Promise<void> {
+export async function saveProfile({ birth_date, ...v }: Partial<Profile>): Promise<void> {
   const { data } = await supabase.auth.getUser();
   if (!data.user) throw new Error("Sessão expirada. Entre novamente.");
+  if (birth_date !== undefined && birth_date !== (data.user.user_metadata?.["birth_date"] ?? null)) {
+    fail((await supabase.auth.updateUser({ data: { birth_date } })).error);
+  }
   fail(
     (await supabase.from("profiles").upsert({ id: data.user.id, ...v, updated_at: new Date().toISOString() })).error,
   );

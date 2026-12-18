@@ -391,7 +391,7 @@ function GoalsView({ search, set }: { search: Search; set: SetSearch }) {
             })}
           </ul>
           <p className="mt-4 text-xs text-subtle">
-            Conta os dias em que a refeição foi correta ou refeição livre.
+            Conta só os dias em que a refeição foi correta. A refeição livre não cumpre a meta, mas também não conta como erro.
           </p>
         </Card>
       ) : week !== thisWeek ? (

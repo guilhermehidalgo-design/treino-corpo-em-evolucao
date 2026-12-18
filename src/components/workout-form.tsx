@@ -6,7 +6,7 @@ import { useAction, useHistory } from "@/hooks/use-app-data";
 import { isStagnant, sessionMetrics, type Session } from "@/lib/calc";
 import { saveWorkout } from "@/lib/data";
 import { exKey } from "@/lib/derive";
-import { fmtDayLong, fmtNum, parseDay, parseDecimal, splitTemplateName, todayStr } from "@/lib/format";
+import { dayStr, fmtDayLong, fmtNum, parseDay, parseDecimal, splitTemplateName, todayStr } from "@/lib/format";
 import { btnPrimary, Card, DeltaBadge, fieldCls, iconBtn, PageHeader } from "./mt";
 
 export interface FormSet {
@@ -20,6 +20,8 @@ export interface FormExercise {
 }
 export interface FormState {
   date: string;
+  /** Hora em que o treino começou a ser preenchido (novo treino). */
+  startedAt?: string;
   exercises: FormExercise[];
 }
 
@@ -32,9 +34,10 @@ export function lastPerformanceLine(s: Session): string {
   return `Última vez: ${reps} reps • ${kg} kg`;
 }
 
-function performedAtFor(date: string, original?: string): string {
+function performedAtFor(date: string, original?: string, startedAt?: string): string {
   const d = parseDay(date);
-  const t = original ? new Date(original) : date === todayStr() ? new Date() : null;
+  // Hora de início do treino: a original ao editar; num treino novo de hoje, quando começou a ser preenchido.
+  const t = original ? new Date(original) : date === todayStr() ? (startedAt && dayStr(new Date(startedAt)) === date ? new Date(startedAt) : new Date()) : null;
   if (t) d.setHours(t.getHours(), t.getMinutes(), t.getSeconds());
   else d.setHours(12);
   return d.toISOString();
@@ -96,7 +99,7 @@ export function WorkoutForm({
       templateId,
       templateName,
       date: state.date,
-      performedAt: performedAtFor(state.date, performedAt),
+      performedAt: performedAtFor(state.date, performedAt, state.startedAt),
       exercises,
     });
   };

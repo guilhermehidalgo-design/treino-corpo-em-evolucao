@@ -6,7 +6,9 @@ import { Card, DeltaBadge, toneOf } from "@/components/mt";
 import { WorkoutCalendar } from "@/components/workout-calendar";
 import { ProgressBar } from "@/components/rotina";
 import { ToneDot } from "@/components/tone-calendar";
-import { useCommitments, useGoals, useHistory, useMealData, useProfile, useSupplementData, useWeights, useWorkouts } from "@/hooks/use-app-data";
+import { LevelHero } from "@/components/level";
+import { Medal } from "@/components/medal";
+import { useAchievements, useCommitments, useGoals, useHistory, useMealData, useProfile, useSupplementData, useWeights, useWorkouts } from "@/hooks/use-app-data";
 import {
   daysUntil,
   dosesForDay,
@@ -118,6 +120,8 @@ function Inicio() {
         <h1 className="mt-2 text-4xl font-extrabold tracking-tight">Vamos evoluir{firstName ? `, ${firstName}` : ""}.</h1>
         <p className="mt-2 text-lg text-muted-foreground">Acompanhe seu desempenho e mantenha a consistência.</p>
       </section>
+
+      <LevelCard />
 
       <div className="grid grid-cols-2 gap-3">
         <BigStat icon={<Dumbbell className="size-5" strokeWidth={1.75} />} value={d.month.workouts} label="Treinos no mês" />
@@ -515,6 +519,27 @@ function MealToday() {
             />
           </div>
         ) : null}
+      </Card>
+    </Link>
+  );
+}
+
+/** Nível, XP e a última medalha, com atalho para o Hall of Fame. */
+function LevelCard() {
+  const a = useAchievements();
+  const last = useMemo(() => {
+    let best: (typeof a.medals)[number] | undefined;
+    for (const m of a.medals) if (m.unlocked && (!best || (m.progress.date ?? "") > (best.progress.date ?? ""))) best = m;
+    return best;
+  }, [a.medals]);
+  return (
+    <Link to="/conquistas" aria-label="Abrir Conquistas" className="block">
+      <Card className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-4">
+        <LevelHero a={a} compact />
+        <div className="flex items-center gap-1">
+          {last ? <Medal rarity={last.def.rarity} icon={last.def.icon} unlocked size={36} /> : null}
+          <ChevronRight className="size-5 text-muted-foreground" />
+        </div>
       </Card>
     </Link>
   );

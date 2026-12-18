@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { toast } from "sonner";
+import { computeAchievements } from "@/lib/achievements";
 import { indexDoses, type MealLog } from "@/lib/calc";
 import {
   commitmentsQuery,
@@ -17,6 +18,7 @@ import {
   workoutsQuery,
 } from "@/lib/data";
 import { buildHistory } from "@/lib/derive";
+import { todayStr } from "@/lib/format";
 
 export const useWorkouts = () => useSuspenseQuery(workoutsQuery).data;
 export const useTemplates = () => useSuspenseQuery(templatesQuery).data;
@@ -56,6 +58,39 @@ export function useMealData() {
     return { index, byDate };
   }, [logs]);
   return { logs, goals, ...maps };
+}
+
+// Último cálculo das conquistas: várias telas usam o mesmo resultado sem refazer a conta.
+let achievementsCache: { deps: unknown[]; value: ReturnType<typeof computeAchievements> } | null = null;
+
+/** Medalhas, XP, nível e jornada, recalculados só quando algum registro muda. */
+export function useAchievements() {
+  const workouts = useWorkouts();
+  const templates = useTemplates();
+  const weights = useWeights();
+  const goals = useGoals();
+  const profile = useProfile();
+  const { supplements, versions, logs } = useSupplementData();
+  const meals = useMealData();
+  const today = todayStr();
+  const deps = [workouts, templates, weights, goals, supplements, versions, logs, meals.logs, meals.goals, profile.birth_date, today];
+  const c = achievementsCache;
+  if (c && c.deps.every((d, i) => d === deps[i])) return c.value;
+  const value = computeAchievements({
+        workouts,
+        templates,
+        weights,
+        goals,
+        supplements,
+        versions,
+        doseLogs: logs,
+        meals: meals.logs,
+        mealGoals: meals.goals,
+        birthDate: profile.birth_date,
+        today,
+      });
+  achievementsCache = { deps, value };
+  return value;
 }
 
 type Key =

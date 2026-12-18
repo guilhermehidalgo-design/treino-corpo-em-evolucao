@@ -48,6 +48,7 @@ function Registrar() {
         ? draft.state
         : {
             date: todayStr(),
+            startedAt: new Date().toISOString(),
             exercises: template.exercises.map((e) => ({ exercise_id: e.exercise_id, name: e.name, sets: [] })),
           };
     return (

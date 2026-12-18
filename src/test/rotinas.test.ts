@@ -157,7 +157,7 @@ describe("alimentação", () => {
     expect(mealGoalsForWeek(entries, "2026-12-16")?.lunch).toBe(5);
     expect(mealGoalsForWeek(entries, "2026-12-01")).toBeNull();
   });
-  it("progresso da meta conta os dias da semana com a refeição correta ou livre", () => {
+  it("progresso da meta conta só os dias da semana com a refeição correta", () => {
     const logs = [
       meal("2026-12-14", "lunch", "correct"),
       meal("2026-12-15", "lunch", "free"),
@@ -165,7 +165,7 @@ describe("alimentação", () => {
       meal("2026-12-13", "lunch", "correct"),
     ];
     const p = mealGoalProgress(logs, { breakfast: 7, lunch: 4, snack: 5, dinner: 6 }, "2026-12-16");
-    expect(p.lunch).toEqual({ goal: 4, done: 2, percent: 50, reached: false });
+    expect(p.lunch).toEqual({ goal: 4, done: 1, percent: 25, reached: false });
     expect(p.breakfast.done).toBe(0);
   });
   it("conta as metas cumpridas na semana", () => {

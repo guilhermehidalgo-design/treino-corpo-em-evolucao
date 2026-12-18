@@ -154,6 +154,12 @@ export function weekStreaks(dates: string[], today: string): { current: number; 
 
 export const DEFAULT_WEEKLY_GOAL = 3;
 
+/** Idade completa em anos numa data (yyyy-MM-dd). */
+export function ageOn(birth: string, date: string): number {
+  const years = Number(date.slice(0, 4)) - Number(birth.slice(0, 4));
+  return date.slice(5) < birth.slice(5) ? years - 1 : years;
+}
+
 /** Segunda-feira (yyyy-MM-dd) da semana de uma data local. */
 export function weekStart(date: string): string {
   return new Date((weekIndex(date) * 7 - 3) * 86400000).toISOString().slice(0, 10);
@@ -455,14 +461,14 @@ export interface MealGoalProgress {
   percent: number;
   reached: boolean;
 }
-/** Dias da semana em que cada refeição foi cumprida (correta ou livre) frente à meta. */
+/** Dias da semana em que cada refeição foi correta, frente à meta. A refeição livre não cumpre a meta (mas também não é erro). */
 export function mealGoalProgress(logs: MealLog[], goals: Record<MealKey, number>, date: string): Record<MealKey, MealGoalProgress> {
   const from = weekStart(date);
   const to = addDays(from, 6);
   const days: Record<MealKey, Set<string>> = { breakfast: new Set(), lunch: new Set(), snack: new Set(), dinner: new Set() };
   for (const l of logs) {
     if (l.log_date < from || l.log_date > to) continue;
-    if (l.status === "correct" || l.status === "free") days[l.meal].add(l.log_date);
+    if (l.status === "correct") days[l.meal].add(l.log_date);
   }
   const one = (m: MealKey): MealGoalProgress => {
     const goal = goals[m];

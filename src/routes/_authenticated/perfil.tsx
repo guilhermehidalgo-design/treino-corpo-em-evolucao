@@ -1,13 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, LineChart, LogOut, Pencil, Plus, Scale, Trash2 } from "lucide-react";
+import { ChevronRight, LineChart, LogOut, Pencil, Plus, Scale, Trash2, Trophy } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CommitmentDialog, ConfirmDialog } from "@/components/dialogs";
 import { btnPrimary, btnSecondary, Card, Field, iconBtn, PageHeader, Stat } from "@/components/mt";
-import { useAction, useCommitments, useGoals, useProfile, useWeights } from "@/hooks/use-app-data";
+import { useAchievements, useAction, useCommitments, useGoals, useProfile, useWeights } from "@/hooks/use-app-data";
 import { supabase } from "@/integrations/supabase/client";
-import { daysUntil, goalForWeek, splitCommitments, weekStart } from "@/lib/calc";
+import { ageOn, daysUntil, goalForWeek, splitCommitments, weekStart } from "@/lib/calc";
 import { deleteCommitment, saveProfile, saveWeeklyGoal, saveWeight, type Commitment } from "@/lib/data";
 import { fmtDayLong, fmtNum, parseDecimal, todayStr } from "@/lib/format";
 import { pageHead } from "@/lib/head";
@@ -34,17 +34,20 @@ function Perfil() {
   const del = useAction(deleteCommitment, ["commitments"], { success: "Compromisso excluído." });
 
   const [name, setName] = useState(profile.full_name);
-  const [age, setAge] = useState(profile.age?.toString() ?? "");
+  const achievements = useAchievements();
+  const [birth, setBirth] = useState(profile.birth_date ?? "");
+  const age = profile.birth_date ? ageOn(profile.birth_date, today) : profile.age;
   const [height, setHeight] = useState(profile.height_cm === null ? "" : fmtNum(profile.height_cm, 1));
   const [weight, setWeight] = useState(current ? fmtNum(current.weight_kg) : "");
   const [goal, setGoal] = useState(String(currentGoal));
 
   const save = useAction(
     async () => {
-      const a = age.trim() ? Number(age) : null;
+      // A idade passa a vir da data de nascimento; sem ela, fica a idade que já estava salva.
+      const a = birth ? ageOn(birth, todayStr()) : profile.age;
       const h = parseDecimal(height);
       const kg = parseDecimal(weight);
-      await saveProfile({ full_name: name.trim(), age: a, height_cm: h });
+      await saveProfile({ full_name: name.trim(), age: a, height_cm: h, birth_date: birth || null });
       // Um peso diferente vira uma nova pesagem de hoje; as anteriores ficam no histórico.
       if (kg !== null && kg !== current?.weight_kg) await saveWeight({ date: todayStr(), kg });
       // A nova meta vale a partir desta semana; as semanas anteriores mantêm a meta que tinham.
@@ -57,11 +60,11 @@ function Perfil() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const a = age.trim() ? Number(age) : null;
+    const a = birth ? ageOn(birth, today) : null;
     const h = parseDecimal(height);
     const kg = parseDecimal(weight);
     if (!name.trim()) return void toast.error("Informe seu nome.");
-    if (a !== null && (!Number.isInteger(a) || a < 10 || a > 120)) return void toast.error("Informe uma idade válida.");
+    if (a !== null && (a < 10 || a > 120)) return void toast.error("Informe uma data de nascimento válida.");
     if (height.trim() && (h === null || h < 80 || h > 260)) return void toast.error("Informe a altura em centímetros, por exemplo 178.");
     if (weight.trim() && (kg === null || kg <= 0 || kg > 500)) return void toast.error("Informe um peso válido, por exemplo 78,5.");
     const g = Number(goal);
@@ -83,13 +86,23 @@ function Perfil() {
         <p className="text-2xl font-bold">{profile.full_name || "Sem nome"}</p>
         <p className="truncate text-muted-foreground">{user.email}</p>
         <div className="mt-4 grid grid-cols-3 gap-2">
-          <Stat label="Idade" value={profile.age ?? "—"} sub={profile.age ? "anos" : undefined} />
+          <Stat label="Idade" value={age ?? "—"} sub={age ? "anos" : undefined} />
           <Stat label="Altura" value={profile.height_cm === null ? "—" : fmtNum(profile.height_cm, 1)} sub={profile.height_cm === null ? undefined : "cm"} />
           <Stat label="Peso atual" value={current ? fmtNum(current.weight_kg) : "—"} sub={current ? "kg" : undefined} />
         </div>
       </Card>
 
       <div className="mt-4 space-y-2">
+        <Link to="/conquistas" className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-card p-4">
+          <Trophy className="size-5 text-primary" strokeWidth={1.5} />
+          <span className="min-w-0">
+            <span className="block font-semibold">Conquistas</span>
+            <span className="block truncate text-sm text-muted-foreground">
+              Nível {achievements.level.level} • {achievements.unlockedCount} de {achievements.medals.length} medalhas
+            </span>
+          </span>
+          <ChevronRight className="size-5 text-muted-foreground" />
+        </Link>
         <Link to="/peso" className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-card p-4">
           <Scale className="size-5 text-primary" strokeWidth={1.5} />
           <span className="font-semibold">Evolução do Peso</span>
@@ -106,7 +119,7 @@ function Perfil() {
         <h2 className="label-caps">Editar dados</h2>
         <Field label="Nome completo" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoComplete="name" />
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Idade" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} />
+          <Field label="Nascimento" type="date" className="px-3 text-base" value={birth} max={today} onChange={(e) => setBirth(e.target.value)} />
           <Field label="Altura (cm)" inputMode="decimal" value={height} onChange={(e) => setHeight(e.target.value)} maxLength={6} />
         </div>
         <Field label="Peso atual (kg)" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} maxLength={6} />

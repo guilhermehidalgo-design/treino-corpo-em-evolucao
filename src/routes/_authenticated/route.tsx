@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { Dumbbell, History, Home, Pill, User, Utensils } from "lucide-react";
+import { AchievementToasts } from "@/components/achievement-toasts";
 import { supabase } from "@/integrations/supabase/client";
 import {
   commitmentsQuery,
@@ -58,11 +59,13 @@ const TABS = [
 function AppLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const search = useRouterState({ select: (s) => s.location.searchStr });
+  const { user } = Route.useRouteContext();
   // Durante o preenchimento do treino a barra dá lugar ao botão fixo de finalizar.
   const filling = pathname.startsWith("/editar-treino") || (pathname.startsWith("/registrar") && search.includes("ficha="));
 
   return (
     <div className="mx-auto min-h-dvh max-w-md px-5 pt-2">
+      <AchievementToasts userId={user.id} />
       <main className={filling ? "" : "pb-28"}>
         <Outlet />
       </main>
