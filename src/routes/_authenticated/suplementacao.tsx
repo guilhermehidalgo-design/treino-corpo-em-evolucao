@@ -1,3 +1,4 @@
+import { NutritionSwitch } from "@/components/nutrition-switch";
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, Pause, Pencil, Pill, Play, Plus, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -96,7 +97,8 @@ function Suplementacao() {
 
   return (
     <div>
-      <PageHeader title="Suplementação" back={false} />
+      <PageHeader title="Nutrição" back={false} />
+      <NutritionSwitch current="/suplementacao" />
       <div className="-mx-5 mb-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
         {TABS.map((t) => (
           <Chip

@@ -1,3 +1,4 @@
+import { NutritionSwitch } from "@/components/nutrition-switch";
 import { createFileRoute } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -98,7 +99,8 @@ function Alimentacao() {
 
   return (
     <div>
-      <PageHeader title="Alimentação" back={false} />
+      <PageHeader title="Nutrição" back={false} />
+      <NutritionSwitch current="/alimentacao" />
       <div className="-mx-5 mb-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
         {TABS.map((t) => (
           <Chip

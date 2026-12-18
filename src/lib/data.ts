@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { RUN_DISTANCES, type Run, type RunDistance, type RunGoal, type RunRecords } from "./runs";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import type { DoseLog, MealGoals, MealKey, MealLog, MealStatus, ScheduleVersion } from "./calc";
@@ -52,6 +53,9 @@ export interface Profile {
   last_progress_exercise_key: string | null;
   /** Data de nascimento (yyyy-MM-dd). Fica nos dados da conta de login, não na tabela profiles. */
   birth_date: string | null;
+  /** Metas semanais de km e recordes de corrida: também nos dados da conta (são poucos dados). */
+  run_goals: RunGoal[];
+  run_records: RunRecords;
 }
 
 export interface WeeklyGoal {
@@ -168,8 +172,11 @@ async function fetchProfile(): Promise<Profile> {
     supabase.auth.getSession(),
   ]);
   fail(error);
-  const birth: unknown = auth.session?.user.user_metadata?.["birth_date"];
+  const meta = auth.session?.user.user_metadata ?? {};
+  const birth: unknown = meta["birth_date"];
   return {
+    run_goals: parseRunGoals(meta["run_goals"]),
+    run_records: parseRunRecords(meta["run_records"]),
     birth_date: typeof birth === "string" && /^\d{4}-\d{2}-\d{2}$/.test(birth) ? birth : null,
     full_name: data?.full_name ?? "",
     age: data?.age ?? null,
@@ -195,7 +202,12 @@ async function fetchCommitments(): Promise<Commitment[]> {
 }
 
 const staleTime = 30_000;
-export const workoutsQuery = queryOptions({ queryKey: ["workouts"], queryFn: fetchWorkouts, staleTime });
+// Musculação e corrida vêm da mesma tabela de treinos (uma busca só); cada tela vê só a sua parte.
+const strengthOnly = (all: Workout[]) => all.filter((w) => !isRunWorkout(w));
+const runsOnly = (all: Workout[]) => all.filter(isRunWorkout).map(toRun);
+export const trainingQuery = queryOptions({ queryKey: ["workouts"], queryFn: fetchWorkouts, staleTime });
+export const workoutsQuery = queryOptions({ ...trainingQuery, select: strengthOnly });
+export const runsQuery = queryOptions({ ...trainingQuery, select: runsOnly });
 export const templatesQuery = queryOptions({ queryKey: ["templates"], queryFn: fetchTemplates, staleTime });
 export const exercisesQuery = queryOptions({ queryKey: ["exercises"], queryFn: fetchExercises, staleTime });
 export const weightsQuery = queryOptions({ queryKey: ["weights"], queryFn: fetchWeights, staleTime });
@@ -355,6 +367,92 @@ export async function deleteWorkout(id: string): Promise<void> {
   fail((await supabase.from("workouts").delete().eq("id", id)).error);
 }
 
+// ---------- Corrida ----------
+// Sem tabela própria por enquanto: a corrida é um treino com um único "exercício" marcado (RUN_MARK)
+// e uma única linha: repetições = tempo em segundos, peso = distância em km. O título vai no nome do treino.
+// Assim fica gravada com as mesmas regras de segurança dos treinos, sem mudar o banco.
+
+export const RUN_MARK = "__corrida__";
+export function isRunWorkout(w: Workout): boolean {
+  return w.exercises.length === 1 && w.exercises[0]?.exercise_name === RUN_MARK;
+}
+function toRun(w: Workout): Run {
+  const set = w.exercises[0]?.sets[0];
+  return {
+    id: w.id,
+    date: w.workout_date,
+    performed_at: w.performed_at,
+    title: w.template_name,
+    distance_km: set?.weight_kg ?? 0,
+    duration_s: set?.reps ?? 0,
+  };
+}
+export async function saveRun(v: {
+  id: string | null;
+  title: string;
+  date: string;
+  performedAt: string;
+  distanceKm: number;
+  durationS: number;
+}): Promise<string> {
+  const id = await saveWorkout({
+    id: v.id,
+    templateId: null,
+    templateName: v.title,
+    date: v.date,
+    performedAt: v.performedAt,
+    exercises: [
+      {
+        exercise_id: null,
+        exercise_name: RUN_MARK,
+        position: 0,
+        sets: [{ reps: Math.round(v.durationS), weight_kg: Math.round(v.distanceKm * 100) / 100 }],
+      },
+    ],
+  });
+  // A função de salvar treino não troca o nome ao editar; o título da corrida é atualizado à parte.
+  if (v.id) fail((await supabase.from("workouts").update({ template_name: v.title }).eq("id", v.id)).error);
+  return id;
+}
+
+function parseRunGoals(v: unknown): RunGoal[] {
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((g: unknown) => {
+    const o = g as { week_start?: unknown; km?: unknown };
+    return typeof o?.week_start === "string" && typeof o.km === "number" && o.km >= 0
+      ? [{ week_start: o.week_start, km: o.km }]
+      : [];
+  });
+}
+function parseRunRecords(v: unknown): RunRecords {
+  const out: RunRecords = {};
+  if (!v || typeof v !== "object") return out;
+  for (const d of RUN_DISTANCES) {
+    const r = (v as Record<string, { seconds?: unknown; date?: unknown }>)[d.id];
+    if (r && typeof r.seconds === "number" && r.seconds > 0)
+      out[d.id] = { seconds: r.seconds, date: typeof r.date === "string" ? r.date : null };
+  }
+  return out;
+}
+async function currentMeta(): Promise<Record<string, unknown>> {
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) throw new Error("Sessão expirada. Entre novamente.");
+  return data.user.user_metadata ?? {};
+}
+/** Grava a meta de km a partir da semana informada; as semanas anteriores mantêm a meta que tinham. */
+export async function saveRunGoal(v: { weekStart: string; km: number | null }): Promise<void> {
+  const goals = parseRunGoals((await currentMeta())["run_goals"]).filter((g) => g.week_start !== v.weekStart);
+  // Sem meta (vazio) a partir desta semana: guarda 0 para não herdar a meta antiga.
+  const next = [...goals, { week_start: v.weekStart, km: v.km ?? 0 }];
+  fail((await supabase.auth.updateUser({ data: { run_goals: next } })).error);
+}
+export async function saveRunRecord(v: { distance: RunDistance; seconds: number | null; date: string | null }): Promise<void> {
+  const records = parseRunRecords((await currentMeta())["run_records"]);
+  if (v.seconds) records[v.distance] = { seconds: v.seconds, date: v.date };
+  else delete records[v.distance];
+  fail((await supabase.auth.updateUser({ data: { run_records: records } })).error);
+}
+
 // ---------- Peso ----------
 
 export async function saveWeight(v: { id?: string; date: string; kg: number }): Promise<void> {
@@ -370,7 +468,12 @@ export async function deleteWeight(id: string): Promise<void> {
 
 // ---------- Perfil ----------
 
-export async function saveProfile({ birth_date, ...v }: Partial<Profile>): Promise<void> {
+export async function saveProfile({
+  birth_date,
+  run_goals: _g,
+  run_records: _r,
+  ...v
+}: Partial<Profile>): Promise<void> {
   const { data } = await supabase.auth.getUser();
   if (!data.user) throw new Error("Sessão expirada. Entre novamente.");
   if (birth_date !== undefined && birth_date !== (data.user.user_metadata?.["birth_date"] ?? null)) {

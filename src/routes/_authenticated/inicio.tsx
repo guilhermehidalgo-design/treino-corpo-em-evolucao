@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, ChevronRight, ClipboardList, Dumbbell, History, Flag, LineChart, Pill, PlusCircle, Scale, Target, Trophy, Utensils, X } from "lucide-react";
+import { Check, ChevronRight, ClipboardList, Dumbbell, Footprints, History, Flag, LineChart, Pill, PlusCircle, Scale, Target, Trophy, Utensils, X } from "lucide-react";
 import { useMemo } from "react";
 import { Sparkline } from "@/components/line-chart";
 import { Card, DeltaBadge, toneOf } from "@/components/mt";
@@ -8,7 +8,8 @@ import { ProgressBar } from "@/components/rotina";
 import { ToneDot } from "@/components/tone-calendar";
 import { LevelHero } from "@/components/level";
 import { Medal } from "@/components/medal";
-import { useAchievements, useCommitments, useGoals, useHistory, useMealData, useProfile, useSupplementData, useWeights, useWorkouts } from "@/hooks/use-app-data";
+import { useAchievements, useCommitments, useGoals, useHistory, useMealData, useProfile, useRuns, useSupplementData, useWeights, useWorkouts } from "@/hooks/use-app-data";
+import { fmtPace, paceOf, weekKm } from "@/lib/runs";
 import {
   daysUntil,
   dosesForDay,
@@ -36,6 +37,52 @@ export const Route = createFileRoute("/_authenticated/inicio")({
   head: () => pageHead("Início", "Seu painel de treinos, peso e evolução."),
   component: Inicio,
 });
+
+/** Meta semanal de km: o mesmo cartão da corrida, em versão curta. */
+function RunWeek() {
+  const runs = useRuns();
+  const profile = useProfile();
+  const w = weekKm(runs, profile.run_goals, todayStr());
+  const n = (x: number) => fmtNum(x, x >= 10 ? 1 : 2);
+  if (!w.goal && runs.length === 0) return null;
+  return (
+    <Link to="/corrida" className="block">
+      <Card className={cn("transition-colors duration-500", w.reached && "bg-primary-soft ring-1 ring-primary")}>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <p className={cn("card-title", w.reached && "text-primary")}>
+            {w.reached ? "Meta de km batida!" : "Corrida da semana"}
+          </p>
+          <Footprints className="size-5 text-primary" strokeWidth={1.75} />
+        </div>
+        <p className="mt-2 text-4xl font-bold tabular-nums">
+          <span className="text-primary">{n(w.km)}</span>
+          {w.goal ? ` / ${n(w.goal)}` : ""}{" "}
+          <span className="text-base font-medium text-muted-foreground">km</span>
+        </p>
+        {w.goal ? (
+          <div
+            role="progressbar"
+            aria-label="Progresso da meta semanal de km"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(w.percent)}
+            className="mt-3 h-2 overflow-hidden rounded-full bg-secondary"
+          >
+            <div className="h-full rounded-full bg-primary" style={{ width: `${w.percent}%` }} />
+          </div>
+        ) : null}
+        <p className="mt-2.5 text-sm text-muted-foreground">
+          {!w.goal
+            ? "Defina uma meta de km no Perfil."
+            : w.reached
+              ? `${w.runs} ${w.runs === 1 ? "corrida" : "corridas"} nesta semana.`
+              : `Faltam ${n(w.goal - w.km)} km para a meta.`}
+          {w.km ? ` Pace médio ${fmtPace(paceOf(w.seconds, w.km))} /km.` : ""}
+        </p>
+      </Card>
+    </Link>
+  );
+}
 
 function Inicio() {
   const workouts = useWorkouts();
@@ -175,6 +222,7 @@ function Inicio() {
         <PlusCircle className="size-7" strokeWidth={1.75} />
       </Link>
 
+      <RunWeek />
       <SupplementToday />
       <MealToday />
 

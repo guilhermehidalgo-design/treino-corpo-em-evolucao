@@ -185,6 +185,11 @@
     transform: translateY(6px);
   }
 }
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
 @keyframes pop {
   from {
     opacity: 0;

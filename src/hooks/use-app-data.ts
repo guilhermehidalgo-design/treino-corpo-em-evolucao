@@ -11,6 +11,7 @@ import {
   mealGoalsQuery,
   mealsQuery,
   profileQuery,
+  runsQuery,
   schedulesQuery,
   supplementsQuery,
   templatesQuery,
@@ -21,6 +22,7 @@ import { buildHistory } from "@/lib/derive";
 import { todayStr } from "@/lib/format";
 
 export const useWorkouts = () => useSuspenseQuery(workoutsQuery).data;
+export const useRuns = () => useSuspenseQuery(runsQuery).data;
 export const useTemplates = () => useSuspenseQuery(templatesQuery).data;
 export const useExercises = () => useSuspenseQuery(exercisesQuery).data;
 export const useWeights = () => useSuspenseQuery(weightsQuery).data;

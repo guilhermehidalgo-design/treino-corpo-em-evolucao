@@ -64,7 +64,7 @@ export function Chip({ active, className, ...p }: ComponentProps<"button"> & { a
 export function PageHeader({ title, back = true, right }: { title: string; back?: boolean; right?: ReactNode }) {
   const router = useRouter();
   return (
-    <header className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center pt-3 pb-4">
+    <header className="grid grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(2.75rem,1fr)] items-center pt-3 pb-4">
       {back ? (
         <button type="button" aria-label="Voltar" className={cn(iconBtn, "-ml-2")} onClick={() => router.history.back()}>
           <ArrowLeft className="size-5" strokeWidth={1.75} />

@@ -94,7 +94,7 @@ function Historico() {
   if (workouts.length === 0) {
     return (
       <div>
-        <PageHeader title="Histórico" back={false} />
+        <PageHeader title="Histórico" />
         <EmptyState
           title="Nenhum treino registrado"
           text="Seus treinos aparecem aqui assim que você finalizar o primeiro."
@@ -110,7 +110,7 @@ function Historico() {
 
   return (
     <div>
-      <PageHeader title="Histórico" back={false} />
+      <PageHeader title="Histórico" />
       <Card>
         <WorkoutCalendar days={new Set(byDate.keys())} onDay={openDay} />
       </Card>

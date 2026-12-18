@@ -21,6 +21,7 @@ import { Route as AuthenticatedPesoRouteImport } from './routes/_authenticated/p
 import { Route as AuthenticatedProgressaoRouteImport } from './routes/_authenticated/progressao'
 import { Route as AuthenticatedRegistrarRouteImport } from './routes/_authenticated/registrar'
 import { Route as AuthenticatedSuplementacaoRouteImport } from './routes/_authenticated/suplementacao'
+import { Route as AuthenticatedCorridaIndexRouteImport } from './routes/_authenticated/corrida/index'
 import { Route as AuthenticatedEditarTreinoTreinoIdRouteImport } from './routes/_authenticated/editar-treino/$treinoId'
 import { Route as AuthenticatedHistoricoIndexRouteImport } from './routes/_authenticated/historico/index'
 import { Route as AuthenticatedHistoricoTreinoIdRouteImport } from './routes/_authenticated/historico/$treinoId'
@@ -88,6 +89,12 @@ const AuthenticatedSuplementacaoRoute =
     path: '/suplementacao',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedCorridaIndexRoute =
+  AuthenticatedCorridaIndexRouteImport.update({
+    id: '/corrida/',
+    path: '/corrida/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedEditarTreinoTreinoIdRoute =
   AuthenticatedEditarTreinoTreinoIdRouteImport.update({
     id: '/editar-treino/$treinoId',
@@ -134,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/editar-treino/$treinoId': typeof AuthenticatedEditarTreinoTreinoIdRoute
   '/historico/$treinoId': typeof AuthenticatedHistoricoTreinoIdRoute
   '/treinos/$fichaId': typeof AuthenticatedTreinosFichaIdRoute
+  '/corrida/': typeof AuthenticatedCorridaIndexRoute
   '/historico/': typeof AuthenticatedHistoricoIndexRoute
   '/treinos/': typeof AuthenticatedTreinosIndexRoute
 }
@@ -152,6 +160,7 @@ export interface FileRoutesByTo {
   '/editar-treino/$treinoId': typeof AuthenticatedEditarTreinoTreinoIdRoute
   '/historico/$treinoId': typeof AuthenticatedHistoricoTreinoIdRoute
   '/treinos/$fichaId': typeof AuthenticatedTreinosFichaIdRoute
+  '/corrida': typeof AuthenticatedCorridaIndexRoute
   '/historico': typeof AuthenticatedHistoricoIndexRoute
   '/treinos': typeof AuthenticatedTreinosIndexRoute
 }
@@ -172,6 +181,7 @@ export interface FileRoutesById {
   '/_authenticated/editar-treino/$treinoId': typeof AuthenticatedEditarTreinoTreinoIdRoute
   '/_authenticated/historico/$treinoId': typeof AuthenticatedHistoricoTreinoIdRoute
   '/_authenticated/treinos/$fichaId': typeof AuthenticatedTreinosFichaIdRoute
+  '/_authenticated/corrida/': typeof AuthenticatedCorridaIndexRoute
   '/_authenticated/historico/': typeof AuthenticatedHistoricoIndexRoute
   '/_authenticated/treinos/': typeof AuthenticatedTreinosIndexRoute
 }
@@ -192,6 +202,7 @@ export interface FileRouteTypes {
     | '/editar-treino/$treinoId'
     | '/historico/$treinoId'
     | '/treinos/$fichaId'
+    | '/corrida/'
     | '/historico/'
     | '/treinos/'
   fileRoutesByTo: FileRoutesByTo
@@ -210,6 +221,7 @@ export interface FileRouteTypes {
     | '/editar-treino/$treinoId'
     | '/historico/$treinoId'
     | '/treinos/$fichaId'
+    | '/corrida'
     | '/historico'
     | '/treinos'
   id:
@@ -229,6 +241,7 @@ export interface FileRouteTypes {
     | '/_authenticated/editar-treino/$treinoId'
     | '/_authenticated/historico/$treinoId'
     | '/_authenticated/treinos/$fichaId'
+    | '/_authenticated/corrida/'
     | '/_authenticated/historico/'
     | '/_authenticated/treinos/'
   fileRoutesById: FileRoutesById
@@ -326,6 +339,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSuplementacaoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/corrida/': {
+      id: '/_authenticated/corrida/'
+      path: '/corrida'
+      fullPath: '/corrida/'
+      preLoaderRoute: typeof AuthenticatedCorridaIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/editar-treino/$treinoId': {
       id: '/_authenticated/editar-treino/$treinoId'
       path: '/editar-treino/$treinoId'
@@ -376,6 +396,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEditarTreinoTreinoIdRoute: typeof AuthenticatedEditarTreinoTreinoIdRoute
   AuthenticatedHistoricoTreinoIdRoute: typeof AuthenticatedHistoricoTreinoIdRoute
   AuthenticatedTreinosFichaIdRoute: typeof AuthenticatedTreinosFichaIdRoute
+  AuthenticatedCorridaIndexRoute: typeof AuthenticatedCorridaIndexRoute
   AuthenticatedHistoricoIndexRoute: typeof AuthenticatedHistoricoIndexRoute
   AuthenticatedTreinosIndexRoute: typeof AuthenticatedTreinosIndexRoute
 }
@@ -393,6 +414,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedEditarTreinoTreinoIdRoute,
   AuthenticatedHistoricoTreinoIdRoute: AuthenticatedHistoricoTreinoIdRoute,
   AuthenticatedTreinosFichaIdRoute: AuthenticatedTreinosFichaIdRoute,
+  AuthenticatedCorridaIndexRoute: AuthenticatedCorridaIndexRoute,
   AuthenticatedHistoricoIndexRoute: AuthenticatedHistoricoIndexRoute,
   AuthenticatedTreinosIndexRoute: AuthenticatedTreinosIndexRoute,
 }

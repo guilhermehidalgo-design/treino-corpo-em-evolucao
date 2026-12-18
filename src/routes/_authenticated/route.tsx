@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from "@tanstack/react-router";
-import { Dumbbell, History, Home, Pill, User, Utensils } from "lucide-react";
+import { Dumbbell, Footprints, Home, User, Utensils } from "lucide-react";
 import { AchievementToasts } from "@/components/achievement-toasts";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -14,7 +14,7 @@ import {
   supplementsQuery,
   templatesQuery,
   weightsQuery,
-  workoutsQuery,
+  trainingQuery,
 } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_authenticated")({
   // Todas as telas leem deste mesmo conjunto de dados já carregado.
   loader: ({ context: { queryClient } }) =>
     Promise.all([
-      queryClient.ensureQueryData(workoutsQuery),
+      queryClient.ensureQueryData(trainingQuery),
       queryClient.ensureQueryData(templatesQuery),
       queryClient.ensureQueryData(exercisesQuery),
       queryClient.ensureQueryData(weightsQuery),
@@ -49,10 +49,9 @@ export const Route = createFileRoute("/_authenticated")({
 
 const TABS = [
   { to: "/inicio", label: "Início", icon: Home, match: ["/inicio", "/peso", "/progressao"] },
-  { to: "/treinos", label: "Treinos", icon: Dumbbell, match: ["/treinos", "/registrar"] },
-  { to: "/historico", label: "Histórico", icon: History, match: ["/historico", "/editar-treino"] },
-  { to: "/suplementacao", label: "Suplem.", full: "Suplementação", icon: Pill, match: ["/suplementacao"] },
-  { to: "/alimentacao", label: "Aliment.", full: "Alimentação", icon: Utensils, match: ["/alimentacao"] },
+  { to: "/treinos", label: "Treinos", icon: Dumbbell, match: ["/treinos", "/registrar", "/historico", "/editar-treino"] },
+  { to: "/corrida", label: "Corrida", icon: Footprints, match: ["/corrida"] },
+  { to: "/alimentacao", label: "Nutrição", icon: Utensils, match: ["/alimentacao", "/suplementacao"] },
   { to: "/perfil", label: "Perfil", icon: User, match: ["/perfil"] },
 ] as const;
 
@@ -74,14 +73,13 @@ function AppLayout() {
       </main>
       {filling ? null : (
         <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-sm">
-          <div className="safe-bottom mx-auto grid max-w-md grid-cols-6 px-1 pt-2">
+          <div className="safe-bottom mx-auto grid max-w-md grid-cols-5 px-1 pt-2">
             {TABS.map((t) => {
               const active = t.match.some((m) => pathname.startsWith(m));
               return (
                 <Link
                   key={t.to}
                   to={t.to}
-                  aria-label={"full" in t ? t.full : undefined}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 text-[11px] leading-tight transition-colors duration-200",

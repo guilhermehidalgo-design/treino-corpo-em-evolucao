@@ -8,7 +8,8 @@ import { btnPrimary, btnSecondary, Card, Field, iconBtn, PageHeader, Stat } from
 import { useAchievements, useAction, useCommitments, useGoals, useProfile, useWeights } from "@/hooks/use-app-data";
 import { supabase } from "@/integrations/supabase/client";
 import { ageOn, daysUntil, goalForWeek, splitCommitments, weekStart } from "@/lib/calc";
-import { deleteCommitment, saveProfile, saveWeeklyGoal, saveWeight, type Commitment } from "@/lib/data";
+import { deleteCommitment, saveProfile, saveRunGoal, saveWeeklyGoal, saveWeight, type Commitment } from "@/lib/data";
+import { runGoalForWeek } from "@/lib/runs";
 import { fmtDayLong, fmtNum, parseDecimal, todayStr } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 
@@ -40,6 +41,8 @@ function Perfil() {
   const [height, setHeight] = useState(profile.height_cm === null ? "" : fmtNum(profile.height_cm, 1));
   const [weight, setWeight] = useState(current ? fmtNum(current.weight_kg) : "");
   const [goal, setGoal] = useState(String(currentGoal));
+  const currentKm = runGoalForWeek(profile.run_goals, today);
+  const [kmGoal, setKmGoal] = useState(currentKm ? fmtNum(currentKm, 1) : "");
 
   const save = useAction(
     async () => {
@@ -53,6 +56,9 @@ function Perfil() {
       // A nova meta vale a partir desta semana; as semanas anteriores mantêm a meta que tinham.
       const g = Number(goal);
       if (g !== currentGoal || goals.length === 0) await saveWeeklyGoal({ weekStart: weekStart(todayStr()), goal: g });
+      // Meta de km segue a mesma regra: vale desta semana em diante.
+      const k = kmGoal.trim() ? parseDecimal(kmGoal) : null;
+      if (k !== currentKm) await saveRunGoal({ weekStart: weekStart(todayStr()), km: k });
     },
     ["profile", "weights", "goals"],
     { success: "Perfil atualizado." },
@@ -69,6 +75,8 @@ function Perfil() {
     if (weight.trim() && (kg === null || kg <= 0 || kg > 500)) return void toast.error("Informe um peso válido, por exemplo 78,5.");
     const g = Number(goal);
     if (!goal.trim() || !Number.isInteger(g) || g < 1 || g > 14) return void toast.error("Informe a meta semanal em treinos, de 1 a 14.");
+    const k = parseDecimal(kmGoal);
+    if (kmGoal.trim() && (k === null || k <= 0 || k > 500)) return void toast.error("Informe a meta de corrida em km por semana, por exemplo 20.");
     save.mutate(undefined);
   };
 
@@ -132,6 +140,16 @@ function Perfil() {
         />
         <p className="text-sm text-muted-foreground">
           Quantos treinos você quer fazer por semana, de segunda a domingo. Mudar a meta vale a partir desta semana.
+        </p>
+        <Field
+          label="Meta semanal de corrida (km)"
+          inputMode="decimal"
+          placeholder="Sem meta"
+          value={kmGoal}
+          onChange={(e) => setKmGoal(e.target.value.replace(/[^\d.,]/g, "").slice(0, 5))}
+        />
+        <p className="text-sm text-muted-foreground">
+          Quantos km você quer correr por semana. Deixe vazio se não quiser meta de corrida.
         </p>
         <button type="submit" className={btnPrimary} disabled={save.isPending}>
           {save.isPending ? "Salvando…" : "Salvar"}

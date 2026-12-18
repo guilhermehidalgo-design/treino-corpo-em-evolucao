@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, History, Plus } from "lucide-react";
 import { useState } from "react";
 import { NameDialog } from "@/components/dialogs";
 import { btnPrimary, btnSecondary, Card, EmptyState, PageHeader } from "@/components/mt";
@@ -26,7 +26,19 @@ function Treinos() {
 
   return (
     <div>
-      <PageHeader title="Meus Treinos" back={false} />
+      <PageHeader
+        title="Treinos"
+        back={false}
+        right={
+          <Link
+            to="/historico"
+            className="flex min-h-10 items-center gap-1.5 rounded-full bg-secondary px-3.5 text-sm font-semibold"
+          >
+            <History className="size-4 text-primary" strokeWidth={2} />
+            Histórico
+          </Link>
+        }
+      />
       {templates.length > 0 ? (
         <Link to="/registrar" className={btnPrimary}>
           <Plus className="size-5" strokeWidth={2.5} />
