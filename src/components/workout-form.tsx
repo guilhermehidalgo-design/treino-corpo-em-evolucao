@@ -107,9 +107,11 @@ export function WorkoutForm({
   return (
     <div className="pb-28">
       <PageHeader title={title} />
-      <label className="label-caps relative inline-flex items-center gap-2">
+      <h2 className="text-4xl font-extrabold tracking-tight">{main}</h2>
+      {sub ? <p className="mt-1 text-lg text-muted-foreground">{sub}</p> : null}
+      <label className="relative mt-2 inline-flex items-center gap-2 text-muted-foreground">
         {state.date ? fmtDayLong(state.date) : "Escolher data"}
-        <span className="text-primary normal-case">alterar</span>
+        <span className="font-semibold text-primary">alterar</span>
         <input
           type="date"
           aria-label="Data do treino"
@@ -119,8 +121,6 @@ export function WorkoutForm({
           onChange={(e) => update({ ...state, date: e.target.value })}
         />
       </label>
-      <h2 className="mt-2 text-4xl font-extrabold tracking-tight">{main}</h2>
-      {sub ? <p className="mt-1 text-lg text-muted-foreground">{sub}</p> : null}
 
       <div className="mt-6 space-y-4">
         {state.exercises.map((e, i) => (
@@ -223,9 +223,9 @@ function ExerciseCard({
       ) : (
         <>
           {exercise.sets.map((s, j) => (
-            <div key={j} className="mt-4">
+            <div key={j} className="mt-4 animate-page">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold tracking-wide text-primary">SÉRIE {String(j + 1).padStart(2, "0")}</p>
+                <p className="text-sm font-semibold text-primary">Série {j + 1}</p>
                 <button
                   type="button"
                   aria-label={`Remover série ${j + 1}`}

@@ -10,12 +10,10 @@ export function LevelHero({ a, compact }: { a: Achievements; compact?: boolean }
     <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4">
       <div
         className={cn(
-          "relative flex shrink-0 items-center justify-center rounded-full",
+          "level-ring relative flex shrink-0 items-center justify-center rounded-full",
           compact ? "size-14" : "size-20",
         )}
-        style={{
-          background: `conic-gradient(var(--primary) ${l.percent * 3.6}deg, var(--secondary) 0deg)`,
-        }}
+        style={{ "--ring": `${l.percent * 3.6}deg` } as React.CSSProperties}
       >
         <div className="absolute inset-[3px] rounded-full bg-card" />
         <div className="relative text-center leading-none">

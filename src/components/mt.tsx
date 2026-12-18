@@ -8,7 +8,7 @@ export const btnPrimary =
 export const btnSecondary =
   "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-secondary px-4 text-sm font-semibold text-foreground transition active:scale-[0.99] disabled:opacity-50";
 export const fieldCls =
-  "h-14 w-full min-w-0 rounded-xl bg-secondary px-4 text-lg font-semibold text-foreground placeholder:font-normal placeholder:text-muted-foreground/50 outline-hidden focus-visible:ring-2 focus-visible:ring-primary";
+  "h-14 w-full min-w-0 rounded-xl bg-secondary px-4 text-lg font-semibold text-foreground placeholder:font-normal placeholder:text-muted-foreground/50 outline-hidden transition-shadow duration-200 focus-visible:ring-2 focus-visible:ring-primary";
 export const iconBtn =
   "flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition hover:text-foreground active:bg-secondary disabled:opacity-30";
 

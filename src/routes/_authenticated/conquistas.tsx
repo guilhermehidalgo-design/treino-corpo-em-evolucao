@@ -88,17 +88,19 @@ function Conquistas() {
           </Chip>
         ))}
       </div>
-      {aba === "colecao" ? (
-        <Collection a={a} onOpen={setOpen} />
-      ) : aba === "niveis" ? (
-        <Levels a={a} />
-      ) : aba === "jornada" ? (
-        <Journey a={a} />
-      ) : aba === "recordes" ? (
-        <Records a={a} />
-      ) : (
-        <Overview a={a} onOpen={setOpen} />
-      )}
+      <div key={aba ?? "geral"} className="animate-page">
+        {aba === "colecao" ? (
+          <Collection a={a} onOpen={setOpen} />
+        ) : aba === "niveis" ? (
+          <Levels a={a} />
+        ) : aba === "jornada" ? (
+          <Journey a={a} />
+        ) : aba === "recordes" ? (
+          <Records a={a} />
+        ) : (
+          <Overview a={a} onOpen={setOpen} />
+        )}
+      </div>
       <MedalDialog medal={open} onClose={() => setOpen(null)} />
     </div>
   );
@@ -421,9 +423,9 @@ function Levels({ a }: { a: Achievements }) {
       <Card className="flex items-center gap-4">
         <Medal rarity="legendary" icon={MAX_LEVEL_MEDAL.icon} unlocked={maxUnlocked} size={64} />
         <div className="min-w-0">
-          <p className="label-caps">Medalha exclusiva</p>
           <p className="font-bold">{MAX_LEVEL_MEDAL.name}</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-rarity-legendary">Medalha exclusiva do nível 20</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             {maxUnlocked && a.maxLevelDate
               ? `Conquistada em ${fmtDayLong(a.maxLevelDate)}.`
               : MAX_LEVEL_MEDAL.description}
@@ -627,6 +629,7 @@ export function MedalDialog({ medal, onClose }: { medal: MedalState | null; onCl
             unlocked={unlocked}
             secret={def.secret}
             size={128}
+            shine
           />
         </div>
         <DialogTitle className="mt-3 text-xl font-bold">
@@ -648,10 +651,14 @@ export function MedalDialog({ medal, onClose }: { medal: MedalState | null; onCl
           </div>
         )}
         {unlocked && p.date ? (
-          <p className="mt-4 text-sm">
-            Conquistada em <span className="font-semibold">{fmtDayLong(p.date)}</span>
-            <span className="ml-2 font-semibold text-primary">+{def.xp} XP</span>
-          </p>
+          <div className="mt-4 flex flex-col items-center gap-2 text-sm">
+            <p>
+              Conquistada em <span className="font-semibold">{fmtDayLong(p.date)}</span>
+            </p>
+            <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+              +{def.xp} XP
+            </span>
+          </div>
         ) : p.unavailable ? (
           <div className="mt-4 text-sm text-muted-foreground">
             {p.unavailable}{" "}

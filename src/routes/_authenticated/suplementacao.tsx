@@ -108,15 +108,17 @@ function Suplementacao() {
           </Chip>
         ))}
       </div>
-      {search.aba === "calendario" ? (
-        <CalendarView search={search} set={set} />
-      ) : search.aba === "historico" ? (
-        <HistoryView search={search} set={set} />
-      ) : search.aba === "desempenho" ? (
-        <PerformanceView />
-      ) : (
-        <TodayView />
-      )}
+      <div key={search.aba ?? "hoje"} className="animate-page">
+        {search.aba === "calendario" ? (
+          <CalendarView search={search} set={set} />
+        ) : search.aba === "historico" ? (
+          <HistoryView search={search} set={set} />
+        ) : search.aba === "desempenho" ? (
+          <PerformanceView />
+        ) : (
+          <TodayView />
+        )}
+      </div>
     </div>
   );
 }
@@ -143,7 +145,7 @@ function TodayView() {
     <div className="space-y-4">
       <section>
         <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
-          <h2 className="label-caps">Minha suplementação — hoje</h2>
+          <h2 className="label-caps">Doses de hoje</h2>
           {sum.total > 0 ? (
             <span className="text-sm text-muted-foreground">
               <span className="font-semibold text-foreground">{sum.taken}</span> de {sum.total}{" "}
@@ -152,8 +154,8 @@ function TodayView() {
           ) : null}
         </div>
         {sum.total > 0 && sum.taken === sum.total ? (
-          <Card className="mb-3 bg-primary-soft ring-1 ring-primary">
-            <p className="label-caps text-primary">Rotina concluída!</p>
+          <Card className="mb-3 animate-page bg-primary-soft ring-1 ring-primary">
+            <p className="card-title text-primary">Rotina concluída!</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Todos os suplementos programados para hoje foram registrados.
             </p>
@@ -206,21 +208,24 @@ function TodayView() {
                   className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 rounded-2xl bg-card py-3 pr-1 pl-5"
                 >
                   <div className="min-w-0">
-                    <p className="font-semibold break-words">
-                      {s.name}
-                      {s.dosage ? (
-                        <span className="font-normal text-muted-foreground"> — {s.dosage}</span>
-                      ) : null}
-                    </p>
+                    <p className="font-semibold break-words">{s.name}</p>
                     <p className="text-sm text-muted-foreground">
+                      {s.dosage ? `${s.dosage} · ` : ""}
                       {weekdaysLabel(v?.weekdays ?? [])}
                     </p>
                     <p
                       className={cn(
-                        "mt-1 text-xs font-semibold tracking-wide uppercase",
+                        "mt-1.5 flex items-center gap-1.5 text-xs font-medium",
                         active ? "text-primary" : "text-subtle",
                       )}
                     >
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "size-1.5 rounded-full transition-colors",
+                          active ? "bg-primary" : "bg-subtle",
+                        )}
+                      />
                       {ended
                         ? `Encerrado em ${fmtFull(s.end_date ?? "")}`
                         : active
@@ -305,15 +310,27 @@ function DoseRow({ dose, date, today }: { dose: Dose<Supplement>; date: string; 
     act.mutate({ supplementId: s.id, date, status });
   const future = date > today;
   const busy = act.isPending;
+  // Mostra o novo estado na hora; se a gravação falhar, volta ao que está salvo.
+  const pending = busy && act.variables ? act.variables.status : undefined;
+  if (pending !== undefined)
+    dose = {
+      ...dose,
+      status: pending ?? (date < today ? "missed" : "pending"),
+      recorded: pending !== null,
+      confirmedAt: pending ? new Date().toISOString() : null,
+    };
 
   return (
     <li
-      className={cn("rounded-2xl bg-card p-4", dose.status === "taken" && "ring-1 ring-primary/40")}
+      className={cn(
+        "rounded-2xl bg-card p-4 ring-1 ring-transparent transition-shadow duration-300",
+        dose.status === "taken" && "ring-primary/40",
+      )}
     >
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
         <span
           className={cn(
-            "flex size-10 items-center justify-center rounded-xl",
+            "flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-300",
             dose.status === "taken"
               ? "bg-primary text-primary-foreground"
               : dose.status === "missed"
@@ -322,21 +339,17 @@ function DoseRow({ dose, date, today }: { dose: Dose<Supplement>; date: string; 
           )}
         >
           {dose.status === "taken" ? (
-            <Check className="size-5" strokeWidth={2.5} />
+            <Check key="t" className="size-5 animate-pop" strokeWidth={2.5} />
           ) : dose.status === "missed" ? (
-            <X className="size-5" strokeWidth={2} />
+            <X key="m" className="size-5 animate-pop" strokeWidth={2} />
           ) : (
             <Pill className="size-5" strokeWidth={1.75} />
           )}
         </span>
         <div className="min-w-0">
-          <p className="font-semibold break-words uppercase">
-            {s.name}
-            {s.dosage ? (
-              <span className="font-normal normal-case text-muted-foreground"> — {s.dosage}</span>
-            ) : null}
-          </p>
+          <p className="font-semibold break-words">{s.name}</p>
           <p className="text-sm text-muted-foreground">
+            {s.dosage ? `${s.dosage} · ` : ""}
             {future
               ? "Programado"
               : dose.status === "taken"
@@ -355,7 +368,7 @@ function DoseRow({ dose, date, today }: { dose: Dose<Supplement>; date: string; 
             type="button"
             disabled={busy}
             onClick={() => mark("taken")}
-            className="min-h-12 rounded-xl bg-primary px-4 text-sm font-bold tracking-wide text-primary-foreground uppercase transition active:scale-[0.99] disabled:opacity-50"
+            className="min-h-12 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
           >
             Marcar como tomado
           </button>
@@ -670,7 +683,7 @@ function AdherenceCard({
   return (
     <Card>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-        <p className="label-caps">{title}</p>
+        <p className="card-title">{title}</p>
         {diff !== null ? (
           <DeltaBadge tone={deltaTone(diff)}>{fmtSigned(diff, 1)} p.p.</DeltaBadge>
         ) : null}
@@ -683,8 +696,8 @@ function AdherenceCard({
         <>
           <p className="mt-2 text-4xl font-bold">
             <span className="text-primary">{fmtNum(a.percent, 1)}%</span>{" "}
-            <span className="text-base font-semibold tracking-wide text-muted-foreground">
-              DE ADESÃO
+            <span className="text-base font-medium text-muted-foreground">
+              de adesão
             </span>
           </p>
           <ProgressBar percent={a.percent} />

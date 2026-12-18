@@ -65,14 +65,14 @@ function Treino() {
       <PageHeader title={resumo ? "Resumo do treino" : "Treino"} />
       {resumo ? (
         <p className="mb-3 flex items-center gap-2 font-semibold text-primary">
-          <CircleCheck className="size-5" strokeWidth={1.75} />
+          <CircleCheck className="size-5 animate-pop" strokeWidth={1.75} />
           Treino salvo no histórico
         </p>
       ) : null}
-      <p className="label-caps">
+      <h2 className="text-3xl font-extrabold tracking-tight">{w.template_name}</h2>
+      <p className="mt-1 text-muted-foreground first-letter:uppercase">
         {fmtWeekdayLong(w.workout_date)} • {fmtTime(w.performed_at)}
       </p>
-      <h2 className="mt-2 text-3xl font-extrabold tracking-tight">{w.template_name}</h2>
 
       <div className="mt-4 grid grid-cols-3 gap-2">
         <Stat label="Exercícios" value={totals.exercises} />

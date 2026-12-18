@@ -74,10 +74,9 @@ function Peso() {
   return (
     <div>
       <PageHeader title="Evolução do Peso" />
-      <p className="label-caps mb-3">Acompanhamento corporal</p>
 
       <Card>
-        <p className="label-caps">Peso atual</p>
+        <p className="card-title">Peso atual</p>
         {current ? (
           <>
             <div className="mt-2 flex flex-wrap items-end gap-3">

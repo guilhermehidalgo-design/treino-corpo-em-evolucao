@@ -68,15 +68,16 @@ export function AchievementToasts({ userId }: { userId: string }) {
                   icon={m.def.icon}
                   unlocked
                   size={48}
-                  className="animate-in zoom-in-50 duration-500"
+                  shine
+                  className="animate-pop"
                 />
                 <div className="min-w-0">
-                  <p className="text-[11px] tracking-wider text-muted-foreground uppercase">
-                    Nova medalha •{" "}
-                    <span className={RARITY_TEXT[m.def.rarity]}>{RARITY_LABEL[m.def.rarity]}</span>
-                  </p>
                   <p className="truncate font-bold">{m.def.name}</p>
-                  <p className="text-xs font-semibold text-primary">+{m.def.xp} XP</p>
+                  <p className="text-xs text-muted-foreground">
+                    Nova medalha ·{" "}
+                    <span className={RARITY_TEXT[m.def.rarity]}>{RARITY_LABEL[m.def.rarity]}</span> ·{" "}
+                    <span className="font-semibold text-primary">+{m.def.xp} XP</span>
+                  </p>
                 </div>
               </Link>
             ),
@@ -98,17 +99,14 @@ export function AchievementToasts({ userId }: { userId: string }) {
                 className={card}
                 onClick={() => toast.dismiss(id)}
               >
-                <span className="flex size-12 shrink-0 animate-in items-center justify-center rounded-full bg-primary text-xl font-extrabold text-primary-foreground zoom-in-50 duration-500">
+                <span className="flex size-12 shrink-0 animate-pop items-center justify-center rounded-full bg-primary text-xl font-extrabold text-primary-foreground">
                   {a.level.level}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] tracking-wider text-muted-foreground uppercase">
-                    Você subiu de nível
-                  </p>
                   <p className="truncate font-bold">
                     Nível {a.level.level}: {a.level.name}
                   </p>
-                  <p className="text-xs text-muted-foreground">Continue evoluindo.</p>
+                  <p className="text-xs text-muted-foreground">Você subiu de nível. Continue evoluindo.</p>
                 </div>
               </Link>
             ),

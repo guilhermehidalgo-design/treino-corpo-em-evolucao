@@ -67,7 +67,10 @@ function AppLayout() {
     <div className="mx-auto min-h-dvh max-w-md px-5 pt-2">
       <AchievementToasts userId={user.id} />
       <main className={filling ? "" : "pb-28"}>
-        <Outlet />
+        {/* Cada tela nova entra com um leve deslize; trocar só de aba ou filtro não refaz a entrada. */}
+        <div key={pathname.split("/").slice(0, 3).join("/")} className={filling ? undefined : "animate-page"}>
+          <Outlet />
+        </div>
       </main>
       {filling ? null : (
         <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-sm">
@@ -81,11 +84,21 @@ function AppLayout() {
                   aria-label={"full" in t ? t.full : undefined}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 text-[11px] leading-tight",
-                    active ? "text-primary" : "text-muted-foreground",
+                    "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 text-[11px] leading-tight transition-colors duration-200",
+                    active ? "font-medium text-primary" : "text-muted-foreground",
                   )}
                 >
-                  <t.icon className="size-6" strokeWidth={1.5} />
+                  <span className="relative flex h-8 w-14 items-center justify-center">
+                    {/* Pílula atrás do ícone ativo: cresce de leve ao trocar de aba. */}
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute inset-0 rounded-full bg-primary-soft transition-[opacity,transform] duration-300 ease-[var(--ease-out)]",
+                        active ? "scale-100 opacity-100" : "scale-75 opacity-0",
+                      )}
+                    />
+                    <t.icon className="relative size-[22px]" strokeWidth={active ? 1.9 : 1.5} />
+                  </span>
                   {t.label}
                 </Link>
               );

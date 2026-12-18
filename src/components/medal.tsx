@@ -205,6 +205,7 @@ export function Medal({
   unlocked,
   secret,
   size = 64,
+  shine,
   className,
 }: {
   rarity: Rarity;
@@ -212,6 +213,8 @@ export function Medal({
   unlocked: boolean;
   secret?: boolean | undefined;
   size?: number;
+  /** Reflexo de luz que passa uma vez pelo metal (ao abrir ou ganhar a medalha). */
+  shine?: boolean;
   className?: string;
 }) {
   const id = useId();
@@ -236,6 +239,9 @@ export function Medal({
     >
       {unlocked ? (
         <defs>
+          <clipPath id={`${id}c`}>
+            <Shape rarity={rarity} />
+          </clipPath>
           <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" style={{ stopColor: `color-mix(in oklch, ${metal} 55%, white)` }} />
             <stop offset="0.5" style={{ stopColor: metal }} />
@@ -288,6 +294,14 @@ export function Medal({
           strokeWidth={2.1}
           style={{ color: unlocked ? "oklch(0.2 0.01 150)" : "var(--subtle)" }}
         />
+      ) : null}
+      {shine && unlocked ? (
+        // Um reflexo de luz atravessa o metal uma vez: o momento da conquista.
+        <g clipPath={`url(#${id}c)`}>
+          <g transform="rotate(20 50 50)">
+            <rect x="-30" y="-20" width="18" height="140" fill="white" className="animate-sheen" />
+          </g>
+        </g>
       ) : null}
     </svg>
   );

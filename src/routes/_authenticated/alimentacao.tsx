@@ -110,15 +110,17 @@ function Alimentacao() {
           </Chip>
         ))}
       </div>
-      {search.aba === "calendario" ? (
-        <CalendarView search={search} set={set} />
-      ) : search.aba === "metas" ? (
-        <GoalsView search={search} set={set} />
-      ) : search.aba === "indicadores" ? (
-        <StatsView search={search} set={set} />
-      ) : (
-        <DayView search={search} set={set} />
-      )}
+      <div key={search.aba ?? "registro"} className="animate-page">
+        {search.aba === "calendario" ? (
+          <CalendarView search={search} set={set} />
+        ) : search.aba === "metas" ? (
+          <GoalsView search={search} set={set} />
+        ) : search.aba === "indicadores" ? (
+          <StatsView search={search} set={set} />
+        ) : (
+          <DayView search={search} set={set} />
+        )}
+      </div>
     </div>
   );
 }
@@ -171,11 +173,12 @@ function DayView({ search, set }: { search: Search; set: SetSearch }) {
 }
 
 function MealCard({ date, meal, log }: { date: string; meal: MealKey; log: MealLog | undefined }) {
-  const status = log?.status ?? null;
   const saved = log?.note ?? "";
   const [note, setNote] = useState(saved);
   const [noteOpen, setNoteOpen] = useState(!!saved);
   const act = useAction(setMeal, ["meals"]);
+  // Mostra a escolha na hora; se a gravação falhar, volta ao que está salvo.
+  const status = act.isPending && act.variables ? act.variables.status : (log?.status ?? null);
 
   const pick = (st: MealStatus) =>
     act.mutate({ date, meal, status: status === st ? null : st, note: saved || null });
@@ -189,7 +192,7 @@ function MealCard({ date, meal, log }: { date: string; meal: MealKey; log: MealL
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <p className="text-lg font-semibold">{MEAL_LABELS[meal]}</p>
         <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          {status ? <ToneDot tone={STATUS_TONE[status]} /> : null}
+          {status ? <ToneDot key={status} tone={STATUS_TONE[status]} className="animate-pop" /> : null}
           {status ? MEAL_STATUS_LABELS[status] : "Pendente"}
         </span>
       </div>
@@ -202,7 +205,7 @@ function MealCard({ date, meal, log }: { date: string; meal: MealKey; log: MealL
             disabled={act.isPending}
             onClick={() => pick(st)}
             className={cn(
-              "min-h-12 rounded-xl px-1 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-60",
+              "min-h-12 rounded-xl px-1 text-sm font-semibold transition duration-200",
               status === st ? TONE_CLS[STATUS_TONE[st]] : "bg-secondary text-muted-foreground",
             )}
           >
@@ -348,11 +351,11 @@ function GoalsView({ search, set }: { search: Search; set: SetSearch }) {
 
       {progress && totals ? (
         <Card>
-          <p className="label-caps">Meta x resultado</p>
+          <p className="card-title">Meta x resultado</p>
           <p className="mt-2 text-4xl font-bold">
             <span className="text-primary">{totals.done}</span> / {totals.goal}{" "}
-            <span className="text-base font-semibold tracking-wide text-muted-foreground">
-              DIAS CUMPRIDOS
+            <span className="text-base font-medium text-muted-foreground">
+              dias cumpridos
             </span>
           </p>
           <ProgressBar
@@ -623,7 +626,7 @@ function StatsCard({
   return (
     <Card>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-        <p className="label-caps">{title}</p>
+        <p className="card-title">{title}</p>
         {diff !== null ? (
           <DeltaBadge tone={deltaTone(diff)}>{fmtSigned(diff, 1)} p.p.</DeltaBadge>
         ) : null}
@@ -634,8 +637,8 @@ function StatsCard({
         <>
           <p className="mt-2 text-4xl font-bold">
             <span className="text-primary">{fmtNum(s.percent, 1)}%</span>{" "}
-            <span className="text-base font-semibold tracking-wide text-muted-foreground">
-              DE CONSISTÊNCIA
+            <span className="text-base font-medium text-muted-foreground">
+              de consistência
             </span>
           </p>
           <ProgressBar percent={s.percent} label={`Consistência: ${title}`} />

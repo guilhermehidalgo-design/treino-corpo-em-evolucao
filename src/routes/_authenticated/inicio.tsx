@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, ChevronRight, ClipboardList, Dumbbell, History, Layers, Flag, LineChart, Pill, PlusCircle, Scale, Target, Trophy, Utensils, X } from "lucide-react";
+import { Check, ChevronRight, ClipboardList, Dumbbell, History, Flag, LineChart, Pill, PlusCircle, Scale, Target, Trophy, Utensils, X } from "lucide-react";
 import { useMemo } from "react";
 import { Sparkline } from "@/components/line-chart";
 import { Card, DeltaBadge, toneOf } from "@/components/mt";
@@ -30,6 +30,7 @@ import {
 import { groupByDate, sumTotals, workoutTotals } from "@/lib/derive";
 import { addDaysStr, dayStr, fmtDayMonth, fmtKg, fmtNum, fmtShort, fmtSigned, fmtWeekdayLong, parseDay, todayStr } from "@/lib/format";
 import { pageHead } from "@/lib/head";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/inicio")({
   head: () => pageHead("Início", "Seu painel de treinos, peso e evolução."),
@@ -101,49 +102,39 @@ function Inicio() {
 
   return (
     <div className="space-y-4">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-b border-border pt-4 pb-6">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pt-4 pb-2">
         <div>
-          <p className="text-3xl leading-none font-extrabold tracking-tight">MY TRAINING</p>
-          <p className="mt-1.5 text-sm tracking-wide text-muted-foreground">YOUR PERSONAL PERFORMANCE</p>
+          <p className="text-2xl leading-none font-extrabold tracking-tight">MY TRAINING</p>
+          <p className="mt-1 text-xs tracking-[0.12em] text-muted-foreground">YOUR PERSONAL PERFORMANCE</p>
         </div>
         <Link
           to="/progressao"
           aria-label="Ver progressão de cargas"
-          className="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground"
+          className="flex size-11 items-center justify-center rounded-xl bg-secondary text-primary"
         >
           <LineChart className="size-5" strokeWidth={2} />
         </Link>
       </header>
 
-      <section className="pt-2 pb-1">
-        <p className="label-caps">{fmtWeekdayLong(today)}</p>
-        <h1 className="mt-2 text-4xl font-extrabold tracking-tight">Vamos evoluir{firstName ? `, ${firstName}` : ""}.</h1>
-        <p className="mt-2 text-lg text-muted-foreground">Acompanhe seu desempenho e mantenha a consistência.</p>
+      <section className="pt-1">
+        <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight text-balance">
+          Vamos evoluir{firstName ? `, ${firstName}` : ""}.
+        </h1>
+        <p className="mt-1 text-muted-foreground first-letter:uppercase">{fmtWeekdayLong(today)}</p>
       </section>
 
       <LevelCard />
 
-      <div className="grid grid-cols-2 gap-3">
-        <BigStat icon={<Dumbbell className="size-5" strokeWidth={1.75} />} value={d.month.workouts} label="Treinos no mês" />
-        <BigStat icon={<Layers className="size-5" strokeWidth={1.75} />} value={d.totalSets} label="Séries realizadas" />
-        <BigStat value={d.weekCount} label="Treinos nesta semana" />
-        <BigStat
-          value={d.streak.current}
-          label={d.streak.current === 1 ? "Semana seguida" : "Semanas seguidas"}
-          sub={`Maior sequência: ${d.streak.longest}`}
-        />
-      </div>
-
-      <Card className={goal.reached ? "bg-primary-soft ring-1 ring-primary" : ""}>
+      <Card className={cn("transition-colors duration-500", goal.reached && "bg-primary-soft ring-1 ring-primary")}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-          <p className={goal.reached ? "label-caps text-primary" : "label-caps"}>
+          <p className={cn("card-title", goal.reached && "text-primary")}>
             {goal.reached ? "Meta semanal concluída!" : "Meta semanal"}
           </p>
           <Target className="size-5 text-primary" strokeWidth={1.75} />
         </div>
-        <p className="mt-3 text-4xl font-bold">
+        <p className="mt-2 text-4xl font-bold">
           <span className="text-primary">{goal.done}</span> / {goal.goal}{" "}
-          <span className="text-base font-semibold tracking-wide text-muted-foreground">{goal.goal === 1 ? "TREINO" : "TREINOS"}</span>
+          <span className="text-base font-medium text-muted-foreground">{goal.goal === 1 ? "treino" : "treinos"}</span>
         </p>
         <div
           role="progressbar"
@@ -151,18 +142,38 @@ function Inicio() {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={goal.percent}
-          className="mt-4 h-2.5 overflow-hidden rounded-full bg-secondary"
+          className="mt-3 h-2 overflow-hidden rounded-full bg-secondary"
         >
-          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${goal.percent}%` }} />
+          <div className="h-full rounded-full bg-primary" style={{ width: `${goal.percent}%` }} />
         </div>
-        <p className="mt-3 text-sm text-muted-foreground">
+        <p className="mt-2.5 text-sm text-muted-foreground">
           {goal.reached
             ? `${goal.done} de ${goal.goal} ${goal.goal === 1 ? "treino realizado" : "treinos realizados"}.`
             : goal.remaining === 1
               ? "Falta 1 treino para atingir sua meta."
               : `Faltam ${goal.remaining} treinos para atingir sua meta.`}
         </p>
+        <dl className="mt-4 grid grid-cols-3 divide-x divide-border border-t border-border pt-4 text-center">
+          <WeekStat value={d.month.workouts} label="treinos no mês" />
+          <WeekStat value={d.totalSets} label="séries no total" />
+          <WeekStat
+            value={d.streak.current}
+            label={d.streak.current === 1 ? "semana seguida" : "semanas seguidas"}
+            sub={d.streak.longest > d.streak.current ? `recorde: ${d.streak.longest}` : undefined}
+          />
+        </dl>
       </Card>
+
+      <Link
+        to="/registrar"
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-primary px-5 py-4 text-primary-foreground"
+      >
+        <div>
+          <p className="text-lg font-bold tracking-wide">REGISTRAR TREINO</p>
+          <p className="text-sm opacity-80">Comece uma nova sessão</p>
+        </div>
+        <PlusCircle className="size-7" strokeWidth={1.75} />
+      </Link>
 
       <SupplementToday />
       <MealToday />
@@ -170,15 +181,15 @@ function Inicio() {
       <Link to="/perfil" hash="compromissos" className="block">
         <Card>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-            <p className="label-caps">Próximo desafio</p>
+            <p className="card-title">Próximo desafio</p>
             <Flag className="size-5 text-primary" strokeWidth={1.75} />
           </div>
           {next ? (
             <>
-              <p className="mt-3 text-xl leading-tight font-bold break-words uppercase">{next.name}</p>
-              {next.distance ? <p className="mt-1 font-semibold tracking-wide text-muted-foreground uppercase">{next.distance}</p> : null}
-              <p className="mt-3 text-2xl font-bold tracking-wide text-primary">
-                {nextDays === 0 ? "É HOJE!" : nextDays === 1 ? "FALTA 1 DIA" : `FALTAM ${nextDays} DIAS`}
+              <p className="mt-2 text-xl leading-tight font-bold break-words">{next.name}</p>
+              {next.distance ? <p className="mt-0.5 font-medium text-muted-foreground">{next.distance}</p> : null}
+              <p className="mt-3 text-2xl font-bold text-primary">
+                {nextDays === 0 ? "É hoje!" : nextDays === 1 ? "Falta 1 dia" : `Faltam ${nextDays} dias`}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {fmtDayMonth(next.event_date)}
@@ -194,7 +205,7 @@ function Inicio() {
       <Link to="/peso" className="block">
         <Card>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-            <p className="text-lg font-semibold">Meu peso atual</p>
+            <p className="card-title">Meu peso atual</p>
             {current && previous ? (
               <DeltaBadge tone={current.weight_kg === previous.weight_kg ? "flat" : "up"}>
                 {fmtSigned(current.weight_kg - previous.weight_kg)} kg
@@ -219,19 +230,8 @@ function Inicio() {
         </Card>
       </Link>
 
-      <Link
-        to="/registrar"
-        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-primary p-5 text-primary-foreground active:scale-[0.99]"
-      >
-        <div>
-          <p className="text-xl font-bold tracking-wide">REGISTRAR TREINO</p>
-          <p className="mt-0.5">Comece uma nova sessão</p>
-        </div>
-        <PlusCircle className="size-7" strokeWidth={1.75} />
-      </Link>
-
       <Card>
-        <p className="text-lg font-semibold">Último treino</p>
+        <p className="card-title">Último treino</p>
         {last ? (
           <Link
             to="/historico/$treinoId"
@@ -266,7 +266,7 @@ function Inicio() {
 
       <Card>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-          <p className="text-lg font-semibold">Progressão de cargas</p>
+          <p className="card-title">Progressão de cargas</p>
           <Link to="/progressao" className="text-sm font-semibold text-primary">
             Ver tudo
           </Link>
@@ -289,7 +289,7 @@ function Inicio() {
         )}
         {d.records.length > 0 ? (
           <div className="mt-4 border-t border-border pt-4">
-            <p className="label-caps">Recordes nos últimos 30 dias</p>
+            <p className="text-sm font-medium text-muted-foreground">Recordes nos últimos 30 dias</p>
             <ul className="mt-2 space-y-2">
               {d.records.map((r) => (
                 <li key={r.key} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
@@ -307,7 +307,7 @@ function Inicio() {
 
       <Card>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-          <p className="text-lg font-semibold">Mês contra mês</p>
+          <p className="card-title">Mês contra mês</p>
           <span className="text-xs text-muted-foreground">mês atual até hoje</span>
         </div>
         <div className="mt-2 divide-y divide-border">
@@ -333,17 +333,6 @@ function Shortcut({ to, label, icon }: { to: "/treinos" | "/historico" | "/progr
       {icon}
       {label}
     </Link>
-  );
-}
-
-function BigStat({ icon, value, label, sub }: { icon?: React.ReactNode; value: number; label: string; sub?: string }) {
-  return (
-    <Card>
-      {icon ? <div className="mb-3 text-primary">{icon}</div> : null}
-      <p className="text-4xl font-bold">{fmtNum(value, 0)}</p>
-      <p className="mt-2 text-muted-foreground">{label}</p>
-      {sub ? <p className="mt-0.5 text-xs text-subtle">{sub}</p> : null}
-    </Card>
   );
 }
 
@@ -379,16 +368,16 @@ function SupplementToday() {
   const done = s.total > 0 && s.taken === s.total;
   return (
     <Link to="/suplementacao" className="block">
-      <Card className={done ? "bg-primary-soft ring-1 ring-primary" : ""}>
+      <Card className={cn("transition-colors duration-500", done && "bg-primary-soft ring-1 ring-primary")}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-          <p className={done ? "label-caps text-primary" : "label-caps"}>
+          <p className={cn("card-title", done && "text-primary")}>
             {done ? "Rotina concluída!" : "Suplementação de hoje"}
           </p>
           <Pill className="size-5 text-primary" strokeWidth={1.75} />
         </div>
         {s.total === 0 ? (
           <>
-            <p className="mt-3 text-xl font-bold tracking-wide">DIA SEM SUPLEMENTAÇÃO</p>
+            <p className="mt-2 text-xl font-bold">Dia sem suplementação</p>
             <p className="mt-1 text-sm text-muted-foreground">
               {supplements.some((x) => !x.deleted_on)
                 ? "Nenhum suplemento programado para hoje."
@@ -399,8 +388,8 @@ function SupplementToday() {
           <>
             <p className="mt-3 text-4xl font-bold">
               <span className="text-primary">{s.taken}</span> / {s.total}{" "}
-              <span className="text-base font-semibold tracking-wide text-muted-foreground">
-                TOMADOS
+              <span className="text-base font-medium text-muted-foreground">
+                tomados
               </span>
             </p>
             <ProgressBar
@@ -463,14 +452,14 @@ function MealToday() {
     <Link to="/alimentacao" className="block">
       <Card>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-          <p className="label-caps">Alimentação de hoje</p>
+          <p className="card-title">Alimentação de hoje</p>
           <Utensils className="size-5 text-primary" strokeWidth={1.75} />
         </div>
         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
           <p className="text-4xl font-bold">
             <span className="text-primary">{s.registered}</span> / 4{" "}
-            <span className="text-base font-semibold tracking-wide text-muted-foreground">
-              REFEIÇÕES
+            <span className="text-base font-medium text-muted-foreground">
+              refeições
             </span>
           </p>
           {s.percent !== null ? (
@@ -510,7 +499,7 @@ function MealToday() {
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 text-sm">
               <span className="text-muted-foreground">Metas da semana</span>
               <span>
-                <span className="font-semibold text-primary">{week.done}</span> de {week.goal} dias
+                <span className="font-semibold text-primary">{week.done}</span> de {week.goal} refeições corretas
               </span>
             </div>
             <ProgressBar
@@ -542,5 +531,17 @@ function LevelCard() {
         </div>
       </Card>
     </Link>
+  );
+}
+
+function WeekStat({ value, label, sub }: { value: number; label: string; sub?: string | undefined }) {
+  return (
+    <div className="flex min-w-0 flex-col-reverse justify-end px-1">
+      <dt className="mt-0.5 text-xs leading-tight text-muted-foreground">
+        {label}
+        {sub ? <span className="block text-subtle">{sub}</span> : null}
+      </dt>
+      <dd className="text-2xl font-bold">{fmtNum(value)}</dd>
+    </div>
   );
 }

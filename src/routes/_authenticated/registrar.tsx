@@ -72,12 +72,12 @@ function Registrar() {
   return (
     <div>
       <PageHeader title="Novo registro" />
-      <p className="label-caps">{fmtDayLong(todayStr())}</p>
-      <h2 className="mt-2 text-3xl font-extrabold tracking-tight">Qual treino você fez?</h2>
+      <h2 className="text-3xl font-extrabold tracking-tight">Qual treino você fez?</h2>
+      <p className="mt-1 text-muted-foreground">{fmtDayLong(todayStr())}</p>
 
       {draftAlive ? (
         <Card className="mt-5">
-          <p className="label-caps">Treino em andamento</p>
+          <p className="text-sm font-medium text-primary">Treino em andamento</p>
           <p className="mt-1 text-lg font-semibold">{draftAlive.templateName}</p>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <button
