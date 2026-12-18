@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { computeAchievements, levelFor, type AchievementInput } from "@/lib/achievements";
 import { ageOn } from "@/lib/calc";
 import type { Workout } from "@/lib/data";
+import type { Run } from "@/lib/runs";
 
 // 14/12/2026 é segunda-feira.
 const TODAY = "2026-12-18";
@@ -60,7 +61,7 @@ describe("conquistas", () => {
     expect(a.unlockedCount).toBe(0);
     expect(a.xp).toBe(0);
     expect(a.level.level).toBe(1);
-    expect(a.medals).toHaveLength(73);
+    expect(a.medals).toHaveLength(111);
   });
 
   it("primeiro treino dá a medalha e o XP só uma vez", () => {
@@ -178,5 +179,89 @@ describe("níveis", () => {
     expect(levelFor(550).percent).toBe(50);
     expect(levelFor(200000).level).toBe(20);
     expect(levelFor(250000).next).toBeNull();
+  });
+});
+
+describe("conquistas de corrida", () => {
+  let r = 0;
+  const run = (date: string, km: number, seconds: number, hour = 7): Run => ({
+    id: `r${++r}`,
+    date,
+    performed_at: new Date(`${date}T${String(hour).padStart(2, "0")}:00:00`).toISOString(),
+    title: "Corrida",
+    distance_km: km,
+    duration_s: seconds,
+  });
+
+  it("primeira corrida, distância e XP por km", () => {
+    const a = computeAchievements(base({ runs: [run("2026-12-15", 10.02, 3100)] }));
+    expect(medal(a, 201).unlocked).toBe(true);
+    expect(medal(a, 204).unlocked).toBe(true); // 5K
+    expect(medal(a, 205).unlocked).toBe(true); // 10K
+    expect(medal(a, 206).unlocked).toBe(false);
+    expect(medal(a, 206).progress.label).toBe("Maior corrida: 10 / 21,098 km");
+    expect(medal(a, 205).def.icon).toBe("num:10K");
+    // 90 (corrida) + 30 (recorde dos 10 km) + medalhas 30 + 40 + 70 + 30 (primeiro recorde) + 70 (pace < 6)
+    expect(a.xp).toBe(90 + 30 + 30 + 40 + 70 + 30 + 70);
+    expect(a.runCount).toBe(1);
+  });
+
+  it("recordes: informado + corridas mais rápidas", () => {
+    const a = computeAchievements(
+      base({
+        runs: [
+          run("2026-12-02", 5, 1560),
+          run("2026-12-09", 5.03, 1490),
+          run("2026-12-16", 5, 1470),
+        ],
+        runRecords: { "5k": { seconds: 1600, date: "2026-11-01" } },
+      }),
+    );
+    // 1600 (informado) → 1560 → 1490 → 1470: 3 melhoras.
+    expect(a.runPRs.filter((p) => p.distance === "5k")).toHaveLength(4);
+    expect(medal(a, 203).progress.date).toBe("2026-11-01");
+    expect(medal(a, 222).progress.date).toBe("2026-12-02");
+    expect(medal(a, 223).progress.date).toBe("2026-12-16"); // 3 recordes nos 5 km
+    expect(medal(a, 227).progress.date).toBe("2026-12-09"); // sub-25
+    expect(medal(a, 225).unlocked).toBe(true); // pace < 6
+    expect(medal(a, 226).progress.date).toBe("2026-12-09"); // pace < 5 (4:56)
+    expect(medal(a, 228).unlocked).toBe(false); // sem 10 km
+  });
+
+  it("meta semanal de km e atleta híbrido", () => {
+    const a = computeAchievements(
+      base({
+        runs: [run("2026-12-14", 8, 2700), run("2026-12-16", 7, 2400)],
+        runGoals: [{ week_start: "2026-12-14", km: 15 }],
+        workouts: [workout("2026-12-14"), workout("2026-12-15"), workout("2026-12-17")],
+      }),
+    );
+    expect(medal(a, 202).unlocked).toBe(true);
+    expect(medal(a, 216).progress.date).toBe("2026-12-16");
+    expect(medal(a, 231).progress.date).toBe("2026-12-14"); // dia duplo
+    expect(medal(a, 232).progress.date).toBe("2026-12-17"); // meta de treinos (3) no dia 17
+    expect(
+      a.journey.some((e) => e.kind === "corrida" && e.title === "Meta semanal de km atingida"),
+    ).toBe(true);
+  });
+
+  it("dias seguidos, mês recorde e secretas", () => {
+    const a = computeAchievements(
+      base({
+        runs: [
+          run("2026-11-03", 5, 1800),
+          run("2026-12-12", 3, 1000, 5),
+          run("2026-12-13", 3, 1000, 23),
+          run("2026-12-14", 3, 1000),
+        ],
+        birthDate: "1990-12-13",
+      }),
+    );
+    expect(medal(a, 219).progress.date).toBe("2026-12-14");
+    expect(medal(a, 221).progress.date).toBe("2026-12-13"); // 6 km > 5 km de novembro
+    expect(medal(a, 233).unlocked).toBe(true); // antes das 6h
+    expect(medal(a, 234).unlocked).toBe(true); // depois das 22h
+    expect(medal(a, 237).unlocked).toBe(false); // 3 km no aniversário de 36 anos
+    expect(medal(a, 224).progress.date).toBeNull(); // dezembro ainda não fechou
   });
 });

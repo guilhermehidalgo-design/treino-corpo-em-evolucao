@@ -68,6 +68,7 @@ let achievementsCache: { deps: unknown[]; value: ReturnType<typeof computeAchiev
 /** Medalhas, XP, nível e jornada, recalculados só quando algum registro muda. */
 export function useAchievements() {
   const workouts = useWorkouts();
+  const runs = useRuns();
   const templates = useTemplates();
   const weights = useWeights();
   const goals = useGoals();
@@ -75,7 +76,7 @@ export function useAchievements() {
   const { supplements, versions, logs } = useSupplementData();
   const meals = useMealData();
   const today = todayStr();
-  const deps = [workouts, templates, weights, goals, supplements, versions, logs, meals.logs, meals.goals, profile.birth_date, today];
+  const deps = [workouts, templates, weights, goals, supplements, versions, logs, meals.logs, meals.goals, profile.birth_date, runs, profile.run_goals, profile.run_records, today];
   const c = achievementsCache;
   if (c && c.deps.every((d, i) => d === deps[i])) return c.value;
   const value = computeAchievements({
@@ -89,6 +90,9 @@ export function useAchievements() {
         meals: meals.logs,
         mealGoals: meals.goals,
         birthDate: profile.birth_date,
+        runs,
+        runGoals: profile.run_goals,
+        runRecords: profile.run_records,
         today,
       });
   achievementsCache = { deps, value };

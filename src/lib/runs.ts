@@ -32,6 +32,8 @@ export type RunDistance = (typeof RUN_DISTANCES)[number]["id"];
 export interface RunRecord {
   seconds: number;
   date: string | null;
+  /** Dia em que a pessoa informou o recorde (vale como data quando ela não sabe o dia da prova). */
+  set_on?: string;
 }
 export type RunRecords = Partial<Record<RunDistance, RunRecord>>;
 

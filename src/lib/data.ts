@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { todayStr } from "./format";
 import { RUN_DISTANCES, type Run, type RunDistance, type RunGoal, type RunRecords } from "./runs";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -428,9 +429,13 @@ function parseRunRecords(v: unknown): RunRecords {
   const out: RunRecords = {};
   if (!v || typeof v !== "object") return out;
   for (const d of RUN_DISTANCES) {
-    const r = (v as Record<string, { seconds?: unknown; date?: unknown }>)[d.id];
+    const r = (v as Record<string, { seconds?: unknown; date?: unknown; set_on?: unknown }>)[d.id];
     if (r && typeof r.seconds === "number" && r.seconds > 0)
-      out[d.id] = { seconds: r.seconds, date: typeof r.date === "string" ? r.date : null };
+      out[d.id] = {
+        seconds: r.seconds,
+        date: typeof r.date === "string" ? r.date : null,
+        ...(typeof r.set_on === "string" ? { set_on: r.set_on } : {}),
+      };
   }
   return out;
 }
@@ -448,7 +453,7 @@ export async function saveRunGoal(v: { weekStart: string; km: number | null }): 
 }
 export async function saveRunRecord(v: { distance: RunDistance; seconds: number | null; date: string | null }): Promise<void> {
   const records = parseRunRecords((await currentMeta())["run_records"]);
-  if (v.seconds) records[v.distance] = { seconds: v.seconds, date: v.date };
+  if (v.seconds) records[v.distance] = { seconds: v.seconds, date: v.date, set_on: todayStr() };
   else delete records[v.distance];
   fail((await supabase.auth.updateUser({ data: { run_records: records } })).error);
 }

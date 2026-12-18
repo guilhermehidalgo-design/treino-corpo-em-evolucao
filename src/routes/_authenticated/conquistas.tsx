@@ -6,7 +6,8 @@ import { Card, Chip, EmptyState, PageHeader } from "@/components/mt";
 import { LevelHero } from "@/components/level";
 import { ProgressBar } from "@/components/rotina";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { useAchievements } from "@/hooks/use-app-data";
+import { useAchievements, useProfile, useRuns } from "@/hooks/use-app-data";
+import { bestEfforts, fmtDuration, fmtPace, RUN_DISTANCES } from "@/lib/runs";
 import {
   CATEGORIES,
   LEVELS,
@@ -40,6 +41,7 @@ const ABAS: { id: Aba | undefined; label: string }[] = [
 const TIPOS: { id: JourneyKind | undefined; label: string }[] = [
   { id: undefined, label: "Tudo" },
   { id: "treinos", label: "Treinos" },
+  { id: "corrida", label: "Corrida" },
   { id: "recordes", label: "Recordes" },
   { id: "metas", label: "Metas" },
   { id: "medalhas", label: "Medalhas e níveis" },
@@ -142,7 +144,7 @@ function Overview({ a, onOpen }: { a: Achievements; onOpen: (m: MedalState) => v
         <LevelHero a={a} />
         <div className="mt-5 grid grid-cols-3 gap-2 text-center">
           <Mini value={`${a.unlockedCount}/${a.medals.length}`} label="medalhas" />
-          <Mini value={fmtNum(a.records.length)} label="recordes" />
+          <Mini value={fmtNum(a.records.length + a.runPRs.length)} label="recordes" />
           <Mini value={fmtNum(a.workoutCount)} label="treinos" />
         </div>
       </Card>
@@ -564,16 +566,45 @@ function Records({ a }: { a: Achievements }) {
     return [...m.values()].sort((x, y) => y.date.localeCompare(x.date));
   }, [a.records]);
   const month = todayStr().slice(0, 7);
-  const thisMonth = a.records.filter((r) => r.date.slice(0, 7) === month).length;
+  const thisMonth =
+    a.records.filter((r) => r.date.slice(0, 7) === month).length +
+    a.runPRs.filter((r) => r.date.slice(0, 7) === month).length;
+  const runs = useRuns();
+  const profile = useProfile();
+  const runBest = useMemo(() => bestEfforts(runs, profile.run_records), [runs, profile.run_records]);
+  const hasRunBest = RUN_DISTANCES.some((d) => runBest[d.id]);
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2 text-center">
-        <Mini value={fmtNum(a.records.length)} label="recordes" />
+        <Mini value={fmtNum(a.records.length + a.runPRs.length)} label="recordes" />
         <Mini value={fmtNum(thisMonth)} label="neste mês" />
         <Mini value={`${fmtNum(a.totalVolume / 1000, 1)} t`} label="volume total" />
       </div>
-      {best.length === 0 ? (
+      {hasRunBest ? (
+        <section>
+          <div className="mb-2 flex items-baseline justify-between gap-3">
+            <h2 className="label-caps">Recordes de corrida</h2>
+            <Link to="/corrida" search={{ aba: "recordes" }} className="text-sm font-semibold text-primary">
+              Ver na Corrida
+            </Link>
+          </div>
+          <ul className="grid grid-cols-2 gap-2">
+            {RUN_DISTANCES.map((d) => {
+              const b = runBest[d.id];
+              if (!b) return null;
+              return (
+                <li key={d.id} className="rounded-2xl bg-card px-4 py-3">
+                  <p className="text-xs text-muted-foreground">{d.label}</p>
+                  <p className="text-lg font-bold tabular-nums">{fmtDuration(b.seconds)}</p>
+                  <p className="text-xs text-muted-foreground tabular-nums">{fmtPace(b.seconds / d.km)} /km</p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+      {best.length === 0 && hasRunBest ? null : best.length === 0 ? (
         <EmptyState
           title="Nenhum recorde ainda"
           text="Quando você levantar uma carga maior que todas as anteriores em um exercício, o recorde aparece aqui."
