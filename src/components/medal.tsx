@@ -279,9 +279,9 @@ export function Medal({
       ) : num ? (
         <text
           x="50"
-          y={num.length > 2 ? 59 : 61}
+          y={num.length > 3 ? 58 : num.length > 2 ? 59 : 61}
           textAnchor="middle"
-          fontSize={num.length > 2 ? 25 : 30}
+          fontSize={num.length > 3 ? 20 : num.length > 2 ? 25 : 30}
           fontWeight="800"
           letterSpacing="-1"
           style={{

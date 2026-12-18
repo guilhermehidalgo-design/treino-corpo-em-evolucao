@@ -18,12 +18,12 @@ import {
 import { ConfirmDialog, FormDialog } from "./dialogs";
 import { btnPrimary, fieldCls } from "./mt";
 
-/** Horário salvo da corrida: o original ao editar; hoje, agora; outro dia, meio-dia. */
+/** Horário salvo da corrida: o original ao editar; hoje, agora; outro dia, 9h. */
 function performedAtFor(date: string, original?: string): string {
   const d = parseDay(date);
   const t = original ? new Date(original) : date === todayStr() ? new Date() : null;
   if (t) d.setHours(t.getHours(), t.getMinutes(), t.getSeconds());
-  else d.setHours(12);
+  else d.setHours(9); // fora dos horários das medalhas de madrugada, almoço e noite
   return d.toISOString();
 }
 function split(seconds: number): [string, string, string] {

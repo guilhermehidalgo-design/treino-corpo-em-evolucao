@@ -61,7 +61,7 @@ describe("conquistas", () => {
     expect(a.unlockedCount).toBe(0);
     expect(a.xp).toBe(0);
     expect(a.level.level).toBe(1);
-    expect(a.medals).toHaveLength(111);
+    expect(a.medals).toHaveLength(173);
   });
 
   it("primeiro treino dá a medalha e o XP só uma vez", () => {
@@ -202,7 +202,8 @@ describe("conquistas de corrida", () => {
     expect(medal(a, 206).progress.label).toBe("Maior corrida: 10 / 21,098 km");
     expect(medal(a, 205).def.icon).toBe("num:10K");
     // 90 (corrida) + 30 (recorde dos 10 km) + medalhas 30 + 40 + 70 + 30 (primeiro recorde) + 70 (pace < 6)
-    expect(a.xp).toBe(90 + 30 + 30 + 40 + 70 + 30 + 70);
+    // + 3K (20) + Sub-1h nos 10K (80)
+    expect(a.xp).toBe(90 + 30 + 30 + 40 + 70 + 30 + 70 + 20 + 80);
     expect(a.runCount).toBe(1);
   });
 
@@ -263,5 +264,52 @@ describe("conquistas de corrida", () => {
     expect(medal(a, 234).unlocked).toBe(true); // depois das 22h
     expect(medal(a, 237).unlocked).toBe(false); // 3 km no aniversário de 36 anos
     expect(medal(a, 224).progress.date).toBeNull(); // dezembro ainda não fechou
+  });
+
+  it("escadas de tempo: cada degrau abaixo do tempo desbloqueia", () => {
+    const a = computeAchievements(
+      base({
+        runs: [run("2026-12-10", 5, 18 * 60 + 40), run("2026-12-12", 10, 39 * 60 + 30)],
+        runRecords: {
+          "21k": { seconds: 97 * 60, date: "2026-05-01" },
+          "42k": { seconds: 3 * 3600 + 12 * 60, date: "2026-06-01" },
+        },
+      }),
+    );
+    const on = (id: number) => medal(a, id).unlocked;
+    // 5K em 18:40: sub-30, 25, 20, 19 sim; sub-18 não.
+    expect([239, 227, 240, 241, 242].map(on)).toEqual([true, true, true, true, false]);
+    // 10K em 39:30: até sub-40 sim; sub-39 não.
+    expect([246, 228, 247, 248, 249].map(on)).toEqual([true, true, true, true, false]);
+    // Meia em 1h37: sub-2h, 1h45, 1h40 sim; 1h35 não.
+    expect([229, 279, 293, 294].map(on)).toEqual([true, true, true, false]);
+    // Maratona em 3h12: até sub-3h15; sub-3h10 não.
+    expect([230, 280, 296, 297, 298, 300].map(on)).toEqual([true, true, true, true, false, false]);
+    expect(medal(a, 298).def.condition).toBe("Fazer 42 km em menos de 3h10.");
+    expect(medal(a, 240).def.condition).toBe("Fazer 5 km em menos de 20 minutos.");
+    expect(medal(a, 282).unlocked).toBe(true); // recorde em 4 distâncias
+  });
+
+  it("semana, mês, constância e secretas novas", () => {
+    const a = computeAchievements(
+      base({
+        runs: [
+          run("2026-12-12", 8, 2800), // sábado
+          run("2026-12-13", 16, 5600), // domingo: longão
+          run("2026-12-14", 10, 3300, 12), // almoço
+          run("2026-12-14", 5, 1600, 19), // dobradinha
+          run("2026-12-16", 12, 4000),
+        ],
+        runGoals: [{ week_start: "2026-12-14", km: 13 }],
+      }),
+    );
+    expect(medal(a, 257).progress.date).toBe("2026-12-13"); // longão de domingo
+    expect(medal(a, 288).progress.date).toBe("2026-12-13"); // sábado + domingo
+    expect(medal(a, 286).unlocked).toBe(true); // almoço
+    expect(medal(a, 287).progress.date).toBe("2026-12-14"); // dobradinha
+    expect(medal(a, 272).progress.date).toBe("2026-12-16"); // 27 km ≥ 2 × 13
+    expect(medal(a, 255).unlocked).toBe(true); // 15K
+    expect(medal(a, 260).progress.date).toBe("2026-12-16"); // 51 km somados
+    expect(medal(a, 266).progress.date).toBe("2026-12-16"); // 3 corridas na semana
   });
 });

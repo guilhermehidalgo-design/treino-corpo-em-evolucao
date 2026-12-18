@@ -190,6 +190,7 @@ export interface Facts {
   runWeeks: { monday: string; goal: number | null; reached: string | null }[];
   runPRs: RunPR[];
   runGoalSet: string | null;
+  runGoals: RunGoal[];
 }
 
 const sortDates = (a: string[]) => [...a].sort();
@@ -483,6 +484,7 @@ export function buildFacts(input: AchievementInput): Facts {
     runWeeks,
     runPRs,
     runGoalSet,
+    runGoals,
   };
 }
 
@@ -704,6 +706,534 @@ function fasterMonth(f: Facts): Progress {
   }
   return first(date, "Mês com pace melhor que o anterior");
 }
+
+const fmtLimit = (s: number) =>
+  s >= 3600
+    ? `${Math.floor(s / 3600)}h${s % 3600 ? String((s % 3600) / 60).padStart(2, "0") : ""}`
+    : `${s / 60} minutos`;
+/** Primeiro período (semana, mês) em que a soma de km chegou a `km`. */
+function kmInPeriod(
+  f: Facts,
+  key: (d: string) => string | number,
+  km: number,
+  unit: string,
+): Progress {
+  const acc = new Map<string | number, number>();
+  let best = 0;
+  let date: string | null = null;
+  for (const r of f.runs) {
+    const k = key(r.date);
+    const t = (acc.get(k) ?? 0) + r.distance_km;
+    acc.set(k, t);
+    best = Math.max(best, t);
+    if (!date && t >= km - 1e-9) date = r.date;
+  }
+  const c = Math.min(Math.floor(best), km);
+  return { date, current: c, target: km, label: `${c} / ${km} km ${unit}` };
+}
+/** Semanas com pelo menos uma corrida (da primeira até a atual): dia da primeira corrida de cada semana ou nulo. */
+function activeWeeks(f: Facts): (string | null)[] {
+  if (!f.runDates[0]) return [];
+  const byWeek = new Map<number, string>();
+  for (const d of f.runDates) if (!byWeek.has(weekIndex(d))) byWeek.set(weekIndex(d), d);
+  const out: (string | null)[] = [];
+  for (let wi = weekIndex(f.runDates[0]); wi <= weekIndex(f.today); wi++)
+    out.push(byWeek.get(wi) ?? null);
+  return out;
+}
+/** Dia em que `n` itens diferentes foram vistos pela primeira vez. */
+function distinctBy<T>(items: { date: string; key: T }[], n: number, unit: string): Progress {
+  const seen = new Set<T>();
+  let date: string | null = null;
+  for (const it of items) {
+    seen.add(it.key);
+    if (!date && seen.size >= n) date = it.date;
+  }
+  const c = Math.min(seen.size, n);
+  return { date, current: c, target: n, label: `${c} / ${n} ${unit}` };
+}
+
+export const RUN_MEDALS_2: MedalDef[] = [
+  // Distância e longão
+  runMedal(
+    254,
+    "3K",
+    "bronze",
+    20,
+    "num:3K",
+    "Três quilômetros: o começo de tudo.",
+    "Correr 3 km ou mais em uma única corrida.",
+    (f) => longestRun(f, 3, "3 km completos"),
+  ),
+  runMedal(
+    255,
+    "15K",
+    "silver",
+    100,
+    "num:15K",
+    "Quinze quilômetros de rua.",
+    "Correr 15 km ou mais em uma única corrida.",
+    (f) => longestRun(f, 15, "15 km completos"),
+  ),
+  runMedal(
+    256,
+    "30K",
+    "platinum",
+    250,
+    "num:30K",
+    "Trinta quilômetros. Treino de quem pensa em maratona.",
+    "Correr 30 km ou mais em uma única corrida.",
+    (f) => longestRun(f, 30, "30 km completos"),
+  ),
+  runMedal(
+    257,
+    "Longão de Domingo",
+    "gold",
+    120,
+    "SunMedium",
+    "Domingo é dia de longão.",
+    "Correr 15 km ou mais num domingo.",
+    (f) =>
+      firstRun(
+        f,
+        (r) => weekdayOf(r.date) === 6 && r.distance_km >= 14.925,
+        "Longão de 15 km no domingo",
+      ),
+  ),
+  runMedal(
+    258,
+    "Sempre Mais Longe",
+    "silver",
+    80,
+    "ChevronsUp",
+    "Cada vez um pouco mais longe.",
+    "Superar a sua maior distância 5 vezes.",
+    (f) => {
+      let max = 0;
+      const dates: string[] = [];
+      for (const r of f.runs) {
+        if (max > 0 && r.distance_km > max + 1e-9) dates.push(r.date);
+        max = Math.max(max, r.distance_km);
+      }
+      return count(dates, 5, "vezes mais longe");
+    },
+  ),
+  runMedal(
+    259,
+    "Resistência",
+    "gold",
+    150,
+    "Hourglass",
+    "Mais de duas horas correndo sem parar.",
+    "Fazer uma corrida de mais de 2 horas.",
+    (f) => firstRun(f, (r) => r.duration_s > 7200, "Corrida de mais de 2 horas"),
+  ),
+
+  // Quilômetros e horas acumulados
+  runMedal(
+    260,
+    "Uma Maratona Somada",
+    "bronze",
+    40,
+    "Footprints",
+    "Somando tudo, você já correu uma maratona.",
+    "Somar 42,2 km em corridas.",
+    (f) => thresholdSteps(f.runKmSteps, f.runTotalKm, 42.195, "km"),
+  ),
+  runMedal(
+    261,
+    "250 km na Conta",
+    "gold",
+    150,
+    "Route",
+    "Duzentos e cinquenta quilômetros de rua.",
+    "Somar 250 km em corridas.",
+    (f) => thresholdSteps(f.runKmSteps, f.runTotalKm, 250, "km"),
+  ),
+  runMedal(
+    262,
+    "Dois Mil Km",
+    "legendary",
+    600,
+    "Globe",
+    "Dois mil quilômetros. Uma vida inteira de rua.",
+    "Somar 2.000 km em corridas.",
+    (f) => thresholdSteps(f.runKmSteps, f.runTotalKm, 2000, "km"),
+  ),
+  ...(
+    [
+      [263, 10, "silver", 70, "10 Horas de Rua", "Dez horas de tênis no pé."],
+      [264, 24, "gold", 150, "Um Dia Inteiro Correndo", "Somando tudo, um dia inteiro correndo."],
+      [
+        265,
+        100,
+        "diamond",
+        400,
+        "100 Horas de Rua",
+        "Cem horas correndo atrás da sua melhor versão.",
+      ],
+    ] as const
+  ).map(([id, h, rarity, xp, name, description]) =>
+    runMedal(id, name, rarity, xp, "Clock", description, `Somar ${h} horas correndo.`, (f) => {
+      let t = 0;
+      const steps = f.runs.map((r) => ({ date: r.date, total: (t += r.duration_s) / 3600 }));
+      return thresholdSteps(steps, t / 3600, h, "horas");
+    }),
+  ),
+
+  // Semana e mês fortes
+  runMedal(
+    266,
+    "Semana Ativa",
+    "bronze",
+    40,
+    "Activity",
+    "Três corridas na mesma semana.",
+    "Fazer 3 corridas na mesma semana.",
+    (f) => inSamePeriod(f.runDates, weekIndex, 3, "corridas na mesma semana"),
+  ),
+  runMedal(
+    267,
+    "Semana Cheia",
+    "silver",
+    80,
+    "CalendarDays",
+    "Cinco corridas numa semana só.",
+    "Fazer 5 corridas na mesma semana.",
+    (f) => inSamePeriod(f.runDates, weekIndex, 5, "corridas na mesma semana"),
+  ),
+  runMedal(
+    268,
+    "Semana de 50",
+    "gold",
+    200,
+    "num:50",
+    "Cinquenta quilômetros em sete dias.",
+    "Correr 50 km numa mesma semana (segunda a domingo).",
+    (f) => kmInPeriod(f, weekIndex, 50, "na mesma semana"),
+  ),
+  runMedal(
+    269,
+    "Mês de 100",
+    "gold",
+    150,
+    "num:100",
+    "Cem quilômetros num mês.",
+    "Correr 100 km num mesmo mês.",
+    (f) => kmInPeriod(f, (d) => d.slice(0, 7), 100, "no mesmo mês"),
+  ),
+  runMedal(
+    270,
+    "Mês de 200",
+    "diamond",
+    350,
+    "num:200",
+    "Duzentos quilômetros num mês. Rotina de atleta.",
+    "Correr 200 km num mesmo mês.",
+    (f) => kmInPeriod(f, (d) => d.slice(0, 7), 200, "no mesmo mês"),
+  ),
+  runMedal(
+    271,
+    "12 no Mês",
+    "gold",
+    120,
+    "CalendarRange",
+    "Doze corridas num mês só.",
+    "Fazer 12 corridas num mesmo mês.",
+    (f) => inSamePeriod(f.runDates, (d) => d.slice(0, 7), 12, "corridas no mesmo mês"),
+  ),
+  runMedal(
+    272,
+    "Meta em Dobro",
+    "gold",
+    150,
+    "Target",
+    "Planejou X, correu o dobro.",
+    "Correr o dobro da meta semanal de km numa semana.",
+    (f) => {
+      const acc = new Map<number, number>();
+      let date: string | null = null;
+      for (const r of f.runs) {
+        const t = (acc.get(weekIndex(r.date)) ?? 0) + r.distance_km;
+        acc.set(weekIndex(r.date), t);
+        const goal = runGoalForWeek(f.runGoals, r.date);
+        if (!date && goal && t >= 2 * goal - 1e-9) date = r.date;
+      }
+      return first(date, "O dobro da meta de km");
+    },
+  ),
+
+  // Constância
+  runMedal(
+    273,
+    "Um Mês Sem Parar",
+    "silver",
+    70,
+    "Flame",
+    "Quatro semanas seguidas com corrida.",
+    "Correr pelo menos 1 vez por semana durante 4 semanas seguidas.",
+    (f) => streak(activeWeeks(f), 4, "semanas", true),
+  ),
+  runMedal(
+    274,
+    "Três Meses na Rua",
+    "platinum",
+    250,
+    "Repeat",
+    "Doze semanas seguidas sem deixar de correr.",
+    "Correr pelo menos 1 vez por semana durante 12 semanas seguidas.",
+    (f) => streak(activeWeeks(f), 12, "semanas", true),
+  ),
+  runMedal(
+    275,
+    "Um Ano na Rua",
+    "legendary",
+    600,
+    "Infinity",
+    "Um ano inteiro sem uma semana parada.",
+    "Correr pelo menos 1 vez por semana durante 52 semanas seguidas.",
+    (f) => streak(activeWeeks(f), 52, "semanas", true),
+  ),
+  runMedal(
+    276,
+    "Dez Metas de Km",
+    "gold",
+    150,
+    "ListChecks",
+    "Dez semanas com a meta de km batida.",
+    "Bater a meta semanal de km em 10 semanas (não precisam ser seguidas).",
+    (f) =>
+      count(
+        f.runWeeks.flatMap((w) => (w.reached ? [w.reached] : [])),
+        10,
+        "metas de km",
+      ),
+  ),
+  runMedal(
+    277,
+    "Dando a Virada",
+    "silver",
+    60,
+    "RotateCcw",
+    "Ficou para trás numa semana e virou o jogo na outra.",
+    "Bater a meta de km logo depois de uma semana em que não bateu.",
+    (f) =>
+      first(
+        f.runWeeks.find(
+          (w, i) => i > 0 && w.reached && f.runWeeks[i - 1]?.goal && !f.runWeeks[i - 1]?.reached,
+        )?.reached,
+        "Meta batida depois de uma semana sem",
+      ),
+  ),
+  runMedal(
+    278,
+    "Todos os Dias da Semana",
+    "silver",
+    70,
+    "Grid2x2",
+    "De segunda a domingo, todo dia já foi dia de correr.",
+    "Ter corrido pelo menos uma vez em cada dia da semana.",
+    (f) =>
+      distinctBy(
+        f.runs.map((r) => ({ date: r.date, key: weekdayOf(r.date) })),
+        7,
+        "dias da semana",
+      ),
+  ),
+
+  // Velocidade
+  runMedal(
+    281,
+    "Abaixo de 4:30",
+    "platinum",
+    250,
+    "Zap",
+    "Pace abaixo de 4:30 por quilômetro.",
+    "Correr 5 km ou mais com pace abaixo de 4:30/km.",
+    (f) =>
+      firstRun(
+        f,
+        (r) => r.distance_km >= 4.975 && r.duration_s / r.distance_km < 270,
+        "Pace abaixo de 4:30",
+      ),
+  ),
+  runMedal(
+    282,
+    "Recordista da Rua",
+    "silver",
+    80,
+    "Award",
+    "Recorde em três distâncias diferentes.",
+    "Ter recorde em 3 distâncias diferentes.",
+    (f) =>
+      distinctBy(
+        f.runPRs.map((p) => ({ date: p.date, key: p.distance })),
+        3,
+        "distâncias com recorde",
+      ),
+  ),
+  runMedal(
+    283,
+    "Coleção Completa",
+    "platinum",
+    300,
+    "Trophy",
+    "Recorde em todas as distâncias.",
+    "Ter recorde nas 6 distâncias (1, 3, 5, 10, 21 e 42 km).",
+    (f) =>
+      distinctBy(
+        f.runPRs.map((p) => ({ date: p.date, key: p.distance })),
+        6,
+        "distâncias com recorde",
+      ),
+  ),
+
+  // Corrida + musculação
+  runMedal(
+    284,
+    "10 Dias Duplos",
+    "gold",
+    150,
+    "Dumbbell",
+    "Dez dias de força e fôlego juntos.",
+    "Treinar e correr no mesmo dia, 10 vezes.",
+    (f) => {
+      const ws = new Set(f.workoutDates);
+      return count(uniq(f.runDates.filter((d) => ws.has(d))), 10, "dias duplos");
+    },
+  ),
+  runMedal(
+    285,
+    "Mês Equilibrado",
+    "gold",
+    150,
+    "Scale",
+    "Academia e rua lado a lado no mesmo mês.",
+    "Fazer 8 treinos e 8 corridas no mesmo mês.",
+    (f) => {
+      const events = [
+        ...f.workoutDates.map((d) => ({ d, run: false })),
+        ...f.runDates.map((d) => ({ d, run: true })),
+      ].sort((a, b) => a.d.localeCompare(b.d));
+      const acc = new Map<string, { w: number; r: number }>();
+      let date: string | null = null;
+      for (const e of events) {
+        const c = acc.get(e.d.slice(0, 7)) ?? { w: 0, r: 0 };
+        if (e.run) c.r++;
+        else c.w++;
+        acc.set(e.d.slice(0, 7), c);
+        if (!date && c.w >= 8 && c.r >= 8) date = e.d;
+      }
+      return first(date, "8 treinos e 8 corridas no mês");
+    },
+  ),
+
+  // Secretas
+  runMedal(
+    286,
+    "Corrida do Almoço",
+    "bronze",
+    30,
+    "Utensils",
+    "Trocou o almoço longo por uns quilômetros.",
+    "Registrar uma corrida entre 11h e 14h.",
+    (f) =>
+      firstRun(
+        f,
+        (r) => hourOf(r.performed_at) >= 11 && hourOf(r.performed_at) < 14,
+        "Corrida na hora do almoço",
+      ),
+    true,
+  ),
+  runMedal(
+    287,
+    "Dobradinha",
+    "silver",
+    60,
+    "Repeat",
+    "Duas corridas no mesmo dia.",
+    "Fazer duas corridas no mesmo dia.",
+    (f) => inSamePeriod(f.runDates, (d) => d, 2, "corridas no mesmo dia"),
+    true,
+  ),
+  runMedal(
+    288,
+    "Fim de Semana na Rua",
+    "bronze",
+    40,
+    "Sun",
+    "Sábado e domingo de tênis no pé.",
+    "Correr no sábado e no domingo da mesma semana.",
+    (f) => {
+      const days = new Set(f.runDates);
+      return firstRun(
+        f,
+        (r) => weekdayOf(r.date) === 6 && days.has(addDays(r.date, -1)),
+        "Sábado e domingo correndo",
+      );
+    },
+    true,
+  ),
+  runMedal(
+    289,
+    "Primeiro Km do Ano",
+    "silver",
+    80,
+    "PartyPopper",
+    "O ano começou com quilômetros.",
+    "Correr no dia 1º de janeiro.",
+    (f) => firstRun(f, (r) => r.date.slice(5) === "01-01", "Corrida no dia 1º de janeiro"),
+    true,
+  ),
+  runMedal(
+    290,
+    "Sexta-Feira 13",
+    "bronze",
+    40,
+    "Moon",
+    "Superstição nenhuma segura você.",
+    "Correr numa sexta-feira 13.",
+    (f) =>
+      firstRun(
+        f,
+        (r) => weekdayOf(r.date) === 4 && r.date.slice(8) === "13",
+        "Corrida na sexta-feira 13",
+      ),
+    true,
+  ),
+  runMedal(
+    291,
+    "Aniversário na Rua",
+    "silver",
+    70,
+    "Cake",
+    "Comemorou o seu dia correndo.",
+    "Correr no dia do seu aniversário (qualquer distância).",
+    (f) => {
+      if (!f.birthDate)
+        return {
+          date: null,
+          current: 0,
+          target: 1,
+          unavailable: "Cadastre sua data de nascimento no Perfil.",
+        };
+      const md = f.birthDate.slice(5);
+      return firstRun(f, (r) => r.date.slice(5) === md, "Corrida no aniversário");
+    },
+    true,
+  ),
+  runMedal(
+    292,
+    "Dia Raro",
+    "legendary",
+    600,
+    "Gem",
+    "Um dia que só aparece a cada quatro anos.",
+    "Correr num 29 de fevereiro.",
+    (f) => firstRun(f, (r) => r.date.slice(5) === "02-29", "Corrida no dia 29 de fevereiro"),
+    true,
+  ),
+];
 
 export const RUN_MEDALS: MedalDef[] = [
   runMedal(
@@ -968,45 +1498,315 @@ export const RUN_MEDALS: MedalDef[] = [
         "Pace abaixo de 5:00",
       ),
   ),
-  runMedal(
-    227,
-    "Sub-25 nos 5K",
-    "gold",
-    150,
-    "num:25'",
-    "Cinco quilômetros em menos de 25 minutos.",
-    "Fazer 5 km em menos de 25 minutos.",
-    (f) => underTime(f, "5k", 25 * 60),
-  ),
-  runMedal(
-    228,
-    "Sub-50 nos 10K",
-    "gold",
-    200,
-    "num:50'",
-    "Dez quilômetros em menos de 50 minutos.",
-    "Fazer 10 km em menos de 50 minutos.",
-    (f) => underTime(f, "10k", 50 * 60),
-  ),
-  runMedal(
-    229,
-    "Sub-2h na Meia",
-    "platinum",
-    250,
-    "num:2h",
-    "Meia maratona abaixo de duas horas.",
-    "Fazer a meia maratona (21 km) em menos de 2 horas.",
-    (f) => underTime(f, "21k", 2 * 3600),
-  ),
-  runMedal(
-    230,
-    "Sub-4h na Maratona",
-    "diamond",
-    400,
-    "num:4h",
-    "Maratona abaixo de quatro horas.",
-    "Fazer a maratona (42 km) em menos de 4 horas.",
-    (f) => underTime(f, "42k", 4 * 3600),
+  // Escadas de tempo: cada degrau é uma medalha (vale corrida registrada ou recorde informado).
+  ...(
+    [
+      // 5 km
+      [
+        239,
+        "5k",
+        30 * 60,
+        "Sub-30 nos 5K",
+        "num:30'",
+        "silver",
+        70,
+        "Menos de meia hora para fechar 5 km.",
+      ],
+      [
+        227,
+        "5k",
+        25 * 60,
+        "Sub-25 nos 5K",
+        "num:25'",
+        "gold",
+        150,
+        "Cinco quilômetros em menos de 25 minutos.",
+      ],
+      [
+        240,
+        "5k",
+        20 * 60,
+        "Sub-20 nos 5K",
+        "num:20'",
+        "platinum",
+        250,
+        "Abaixo de 20 nos 5 km. Ritmo de gente rápida.",
+      ],
+      [
+        241,
+        "5k",
+        19 * 60,
+        "Sub-19 nos 5K",
+        "num:19'",
+        "platinum",
+        300,
+        "Cada minuto a menos custa caro. Você pagou.",
+      ],
+      [
+        242,
+        "5k",
+        18 * 60,
+        "Sub-18 nos 5K",
+        "num:18'",
+        "diamond",
+        350,
+        "Menos de 18 minutos. Poucos chegam aqui.",
+      ],
+      [
+        243,
+        "5k",
+        17 * 60,
+        "Sub-17 nos 5K",
+        "num:17'",
+        "diamond",
+        400,
+        "Abaixo de 17: velocidade de elite amadora.",
+      ],
+      [
+        244,
+        "5k",
+        16 * 60,
+        "Sub-16 nos 5K",
+        "num:16'",
+        "legendary",
+        600,
+        "Menos de 16 minutos nos 5 km. Raríssimo.",
+      ],
+      [
+        245,
+        "5k",
+        15 * 60,
+        "Sub-15 nos 5K",
+        "num:15'",
+        "legendary",
+        800,
+        "Abaixo de 15. O topo da rua.",
+      ],
+      // 10 km
+      [
+        246,
+        "10k",
+        60 * 60,
+        "Sub-1h nos 10K",
+        "num:1h",
+        "silver",
+        80,
+        "Dez quilômetros em menos de uma hora.",
+      ],
+      [
+        228,
+        "10k",
+        50 * 60,
+        "Sub-50 nos 10K",
+        "num:50'",
+        "gold",
+        200,
+        "Dez quilômetros em menos de 50 minutos.",
+      ],
+      [
+        247,
+        "10k",
+        45 * 60,
+        "Sub-45 nos 10K",
+        "num:45'",
+        "platinum",
+        250,
+        "Abaixo de 45 nos 10 km.",
+      ],
+      [
+        248,
+        "10k",
+        40 * 60,
+        "Sub-40 nos 10K",
+        "num:40'",
+        "diamond",
+        350,
+        "Menos de 40 minutos. Ritmo de respeito.",
+      ],
+      [
+        249,
+        "10k",
+        39 * 60,
+        "Sub-39 nos 10K",
+        "num:39'",
+        "diamond",
+        400,
+        "Mais um minuto arrancado do relógio.",
+      ],
+      [
+        250,
+        "10k",
+        38 * 60,
+        "Sub-38 nos 10K",
+        "num:38'",
+        "diamond",
+        400,
+        "Abaixo de 38. Cada segundo foi suado.",
+      ],
+      [
+        251,
+        "10k",
+        37 * 60,
+        "Sub-37 nos 10K",
+        "num:37'",
+        "legendary",
+        600,
+        "Menos de 37 minutos nos 10 km.",
+      ],
+      [
+        252,
+        "10k",
+        36 * 60,
+        "Sub-36 nos 10K",
+        "num:36'",
+        "legendary",
+        600,
+        "Abaixo de 36. Pouquíssimos chegam.",
+      ],
+      [
+        253,
+        "10k",
+        35 * 60,
+        "Sub-35 nos 10K",
+        "num:35'",
+        "legendary",
+        800,
+        "Abaixo de 35 nos 10 km. O topo da rua.",
+      ],
+      // Meia maratona
+      [
+        229,
+        "21k",
+        120 * 60,
+        "Sub-2h na Meia",
+        "num:2h",
+        "platinum",
+        250,
+        "Meia maratona abaixo de duas horas.",
+      ],
+      [
+        279,
+        "21k",
+        105 * 60,
+        "Sub-1h45 na Meia",
+        "num:1h45",
+        "diamond",
+        350,
+        "Meia maratona abaixo de 1h45.",
+      ],
+      [
+        293,
+        "21k",
+        100 * 60,
+        "Sub-1h40 na Meia",
+        "num:1h40",
+        "diamond",
+        400,
+        "Meia maratona abaixo de 1h40.",
+      ],
+      [
+        294,
+        "21k",
+        95 * 60,
+        "Sub-1h35 na Meia",
+        "num:1h35",
+        "legendary",
+        600,
+        "Meia maratona abaixo de 1h35.",
+      ],
+      [
+        295,
+        "21k",
+        90 * 60,
+        "Sub-1h30 na Meia",
+        "num:1h30",
+        "legendary",
+        800,
+        "Meia maratona abaixo de 1h30. Nível raro.",
+      ],
+      // Maratona
+      [
+        230,
+        "42k",
+        240 * 60,
+        "Sub-4h na Maratona",
+        "num:4h",
+        "diamond",
+        400,
+        "Maratona abaixo de quatro horas.",
+      ],
+      [
+        280,
+        "42k",
+        210 * 60,
+        "Sub-3h30 na Maratona",
+        "num:3h30",
+        "diamond",
+        400,
+        "Maratona abaixo de 3h30.",
+      ],
+      [
+        296,
+        "42k",
+        200 * 60,
+        "Sub-3h20 na Maratona",
+        "num:3h20",
+        "diamond",
+        400,
+        "Maratona abaixo de 3h20.",
+      ],
+      [
+        297,
+        "42k",
+        195 * 60,
+        "Sub-3h15 na Maratona",
+        "num:3h15",
+        "legendary",
+        600,
+        "Maratona abaixo de 3h15.",
+      ],
+      [
+        298,
+        "42k",
+        190 * 60,
+        "Sub-3h10 na Maratona",
+        "num:3h10",
+        "legendary",
+        600,
+        "Maratona abaixo de 3h10.",
+      ],
+      [
+        299,
+        "42k",
+        185 * 60,
+        "Sub-3h05 na Maratona",
+        "num:3h05",
+        "legendary",
+        700,
+        "Maratona abaixo de 3h05. Quase lá.",
+      ],
+      [
+        300,
+        "42k",
+        180 * 60,
+        "Sub-3h na Maratona",
+        "num:3h",
+        "legendary",
+        800,
+        "Maratona abaixo de três horas. O sonho de todo corredor de rua.",
+      ],
+    ] as const
+  ).map(([id, d, seconds, name, icon, rarity, xp, description]) =>
+    runMedal(
+      id,
+      name,
+      rarity,
+      xp,
+      icon,
+      description,
+      `Fazer ${RUN_DISTANCES.find((x) => x.id === d)?.label ?? d} em menos de ${fmtLimit(seconds)}.`,
+      (f) => underTime(f, d, seconds),
+    ),
   ),
   runMedal(
     231,
@@ -2167,6 +2967,7 @@ export const MEDALS: MedalDef[] = [
     evaluate: (f) => streak(combinedWeeks(f, true), 4, "semanas"),
   },
   ...RUN_MEDALS,
+  ...RUN_MEDALS_2,
 ];
 
 /** Semanas encerradas com metas alimentares cumpridas e ≥ 90% de adesão (e, se pedido, meta de treino atingida). Valor = domingo da semana. */
