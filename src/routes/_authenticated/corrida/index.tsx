@@ -106,7 +106,7 @@ function Corrida() {
             onClick={() => set({ aba: t.id, dia: undefined })}
             className={cn(
               "min-h-10 rounded-lg text-[0.8125rem] font-semibold transition-colors duration-200",
-              search.aba === t.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
+              search.aba === t.id ? "bg-foreground text-background" : "text-muted-foreground",
             )}
           >
             {t.label}

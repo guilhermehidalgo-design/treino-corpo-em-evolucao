@@ -21,7 +21,7 @@ export function NutritionSwitch({ current }: { current: (typeof ITEMS)[number]["
           aria-current={current === i.to ? "page" : undefined}
           className={cn(
             "flex min-h-10 items-center justify-center rounded-lg text-sm font-semibold transition-colors duration-200",
-            current === i.to ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
+            current === i.to ? "bg-foreground text-background" : "text-muted-foreground",
           )}
         >
           {i.label}
