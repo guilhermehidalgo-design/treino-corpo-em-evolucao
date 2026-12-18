@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, redirect, useRouterState } from "@tanstack/react-router";
-import { Dumbbell, History, Home, User } from "lucide-react";
+import { Dumbbell, History, Home, Pill, User, Utensils } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   commitmentsQuery,
@@ -50,6 +50,8 @@ const TABS = [
   { to: "/inicio", label: "Início", icon: Home, match: ["/inicio", "/peso", "/progressao"] },
   { to: "/treinos", label: "Treinos", icon: Dumbbell, match: ["/treinos", "/registrar"] },
   { to: "/historico", label: "Histórico", icon: History, match: ["/historico", "/editar-treino"] },
+  { to: "/suplementacao", label: "Suplem.", full: "Suplementação", icon: Pill, match: ["/suplementacao"] },
+  { to: "/alimentacao", label: "Aliment.", full: "Alimentação", icon: Utensils, match: ["/alimentacao"] },
   { to: "/perfil", label: "Perfil", icon: User, match: ["/perfil"] },
 ] as const;
 
@@ -66,16 +68,17 @@ function AppLayout() {
       </main>
       {filling ? null : (
         <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-sm">
-          <div className="safe-bottom mx-auto grid max-w-md grid-cols-4 px-2 pt-2">
+          <div className="safe-bottom mx-auto grid max-w-md grid-cols-6 px-1 pt-2">
             {TABS.map((t) => {
               const active = t.match.some((m) => pathname.startsWith(m));
               return (
                 <Link
                   key={t.to}
                   to={t.to}
+                  aria-label={"full" in t ? t.full : undefined}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-14 flex-col items-center justify-center gap-1 text-sm",
+                    "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 text-[11px] leading-tight",
                     active ? "text-primary" : "text-muted-foreground",
                   )}
                 >

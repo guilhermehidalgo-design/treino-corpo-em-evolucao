@@ -15,7 +15,7 @@ import { saveCommitment, saveWeight, type Commitment, type WeightEntry } from "@
 import { fmtNum, parseDecimal, todayStr } from "@/lib/format";
 import { btnPrimary, Field } from "./mt";
 
-const sheet = "w-[calc(100%_-_2rem)] max-w-sm rounded-2xl border-0 bg-card p-5";
+const sheet = "max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-sm overflow-y-auto rounded-2xl border-0 bg-card p-5";
 
 export function ConfirmDialog({
   open,
