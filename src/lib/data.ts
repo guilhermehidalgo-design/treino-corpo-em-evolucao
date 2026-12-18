@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
+import type { DoseLog, MealGoals, MealKey, MealLog, MealStatus, ScheduleVersion } from "./calc";
 
 export interface WorkoutSet {
   id: string;
@@ -197,6 +198,78 @@ export const profileQuery = queryOptions({ queryKey: ["profile"], queryFn: fetch
 export const goalsQuery = queryOptions({ queryKey: ["goals"], queryFn: fetchGoals, staleTime });
 export const commitmentsQuery = queryOptions({ queryKey: ["commitments"], queryFn: fetchCommitments, staleTime });
 
+export interface Supplement {
+  id: string;
+  name: string;
+  dosage: string | null;
+  notes: string | null;
+  start_date: string;
+  end_date: string | null;
+  deleted_on: string | null;
+}
+
+async function fetchSupplements(): Promise<Supplement[]> {
+  const { data, error } = await supabase
+    .from("supplements")
+    .select("id, name, dosage, notes, start_date, end_date, deleted_on")
+    .order("created_at")
+    .order("id");
+  fail(error);
+  return data ?? [];
+}
+async function fetchSchedules(): Promise<ScheduleVersion[]> {
+  const { data, error } = await supabase
+    .from("supplement_schedules")
+    .select("supplement_id, valid_from, weekdays, active")
+    .order("valid_from")
+    .order("id");
+  fail(error);
+  return data ?? [];
+}
+async function fetchDoseLogs(): Promise<DoseLog[]> {
+  const out: DoseLog[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from("supplement_logs")
+      .select("supplement_id, log_date, status, confirmed_at")
+      .order("log_date", { ascending: false })
+      .order("id")
+      .range(out.length, out.length + PAGE - 1);
+    fail(error);
+    const rows = data ?? [];
+    for (const r of rows) out.push({ ...r, status: r.status === "taken" ? "taken" : "missed" });
+    if (rows.length < PAGE) break;
+  }
+  return out;
+}
+async function fetchMealLogs(): Promise<MealLog[]> {
+  const out: MealLog[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from("meal_logs")
+      .select("log_date, meal, status, note")
+      .order("log_date", { ascending: false })
+      .order("id")
+      .range(out.length, out.length + PAGE - 1);
+    fail(error);
+    const rows = data ?? [];
+    for (const r of rows) out.push({ log_date: r.log_date, meal: r.meal as MealKey, status: r.status as MealStatus | null, note: r.note });
+    if (rows.length < PAGE) break;
+  }
+  return out;
+}
+async function fetchMealGoals(): Promise<MealGoals[]> {
+  const { data, error } = await supabase.from("meal_goals").select("week_start, breakfast, lunch, snack, dinner").order("week_start");
+  fail(error);
+  return data ?? [];
+}
+
+export const supplementsQuery = queryOptions({ queryKey: ["supplements"], queryFn: fetchSupplements, staleTime });
+export const schedulesQuery = queryOptions({ queryKey: ["schedules"], queryFn: fetchSchedules, staleTime });
+export const dosesQuery = queryOptions({ queryKey: ["doses"], queryFn: fetchDoseLogs, staleTime });
+export const mealsQuery = queryOptions({ queryKey: ["meals"], queryFn: fetchMealLogs, staleTime });
+export const mealGoalsQuery = queryOptions({ queryKey: ["mealGoals"], queryFn: fetchMealGoals, staleTime });
+
 // ---------- Fichas e exercícios ----------
 
 export async function createTemplate(name: string): Promise<string> {
@@ -326,4 +399,87 @@ export async function saveCommitment(v: {
 }
 export async function deleteCommitment(id: string): Promise<void> {
   fail((await supabase.from("commitments").delete().eq("id", id)).error);
+}
+
+// ---------- Suplementação ----------
+
+/** Grava a programação a partir de um dia; os dias anteriores mantêm a programação que tinham. */
+export async function saveSchedule(v: { supplementId: string; validFrom: string; weekdays: number[]; active: boolean }): Promise<void> {
+  fail(
+    (
+      await supabase
+        .from("supplement_schedules")
+        .upsert(
+          { supplement_id: v.supplementId, valid_from: v.validFrom, weekdays: v.weekdays, active: v.active },
+          { onConflict: "supplement_id,valid_from" },
+        )
+    ).error,
+  );
+}
+export async function saveSupplement(v: {
+  id?: string;
+  name: string;
+  dosage: string | null;
+  notes: string | null;
+  start_date: string;
+  end_date: string | null;
+  weekdays: number[];
+  active: boolean;
+  /** Dia a partir do qual a nova programação vale; nulo quando os dias não mudaram. */
+  scheduleFrom: string | null;
+}): Promise<void> {
+  const row = { name: v.name, dosage: v.dosage, notes: v.notes, start_date: v.start_date, end_date: v.end_date };
+  if (v.id) {
+    fail((await supabase.from("supplements").update(row).eq("id", v.id)).error);
+    if (v.scheduleFrom) await saveSchedule({ supplementId: v.id, validFrom: v.scheduleFrom, weekdays: v.weekdays, active: v.active });
+    return;
+  }
+  const { data, error } = await supabase.from("supplements").insert(row).select("id").single();
+  fail(error);
+  if (!data) throw new Error("Não foi possível criar o suplemento.");
+  await saveSchedule({ supplementId: data.id, validFrom: v.start_date, weekdays: v.weekdays, active: true });
+}
+/** Excluir só marca o dia: o suplemento para de gerar doses e o histórico continua guardado. */
+export async function deleteSupplement(v: { id: string; today: string }): Promise<void> {
+  fail((await supabase.from("supplements").update({ deleted_on: v.today }).eq("id", v.id)).error);
+}
+/** Um registro por suplemento e dia; status nulo desfaz o registro. */
+export async function setDose(v: { supplementId: string; date: string; status: "taken" | "missed" | null }): Promise<void> {
+  if (!v.status) {
+    fail((await supabase.from("supplement_logs").delete().eq("supplement_id", v.supplementId).eq("log_date", v.date)).error);
+    return;
+  }
+  fail(
+    (
+      await supabase
+        .from("supplement_logs")
+        .upsert(
+          { supplement_id: v.supplementId, log_date: v.date, status: v.status, confirmed_at: new Date().toISOString() },
+          { onConflict: "supplement_id,log_date" },
+        )
+    ).error,
+  );
+}
+
+// ---------- Alimentação ----------
+
+export async function setMeal(v: { date: string; meal: MealKey; status: MealStatus | null; note: string | null }): Promise<void> {
+  if (!v.status && !v.note) {
+    fail((await supabase.from("meal_logs").delete().eq("log_date", v.date).eq("meal", v.meal)).error);
+    return;
+  }
+  fail(
+    (
+      await supabase
+        .from("meal_logs")
+        .upsert(
+          { log_date: v.date, meal: v.meal, status: v.status, note: v.note, updated_at: new Date().toISOString() },
+          { onConflict: "user_id,log_date,meal" },
+        )
+    ).error,
+  );
+}
+/** Grava as metas a partir da semana informada (segunda-feira); as semanas anteriores mantêm as que tinham. */
+export async function saveMealGoals(v: MealGoals): Promise<void> {
+  fail((await supabase.from("meal_goals").upsert({ ...v, updated_at: new Date().toISOString() }, { onConflict: "user_id,week_start" })).error);
 }

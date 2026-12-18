@@ -1,7 +1,21 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { toast } from "sonner";
-import { commitmentsQuery, exercisesQuery, goalsQuery, profileQuery, templatesQuery, weightsQuery, workoutsQuery } from "@/lib/data";
+import { indexDoses, type MealLog } from "@/lib/calc";
+import {
+  commitmentsQuery,
+  dosesQuery,
+  exercisesQuery,
+  goalsQuery,
+  mealGoalsQuery,
+  mealsQuery,
+  profileQuery,
+  schedulesQuery,
+  supplementsQuery,
+  templatesQuery,
+  weightsQuery,
+  workoutsQuery,
+} from "@/lib/data";
 import { buildHistory } from "@/lib/derive";
 
 export const useWorkouts = () => useSuspenseQuery(workoutsQuery).data;
@@ -19,7 +33,44 @@ export function useHistory() {
   return useMemo(() => buildHistory(workouts, exercises), [workouts, exercises]);
 }
 
-type Key = "workouts" | "templates" | "exercises" | "weights" | "profile" | "goals" | "commitments";
+/** Suplementos, programações e registros de doses, com índice por suplemento e dia. */
+export function useSupplementData() {
+  const supplements = useSuspenseQuery(supplementsQuery).data;
+  const versions = useSuspenseQuery(schedulesQuery).data;
+  const logs = useSuspenseQuery(dosesQuery).data;
+  const index = useMemo(() => indexDoses(logs), [logs]);
+  return { supplements, versions, logs, index };
+}
+
+/** Registros de refeições (por dia e refeição) e metas semanais. */
+export function useMealData() {
+  const logs = useSuspenseQuery(mealsQuery).data;
+  const goals = useSuspenseQuery(mealGoalsQuery).data;
+  const maps = useMemo(() => {
+    const index = new Map<string, MealLog>();
+    const byDate = new Map<string, MealLog[]>();
+    for (const l of logs) {
+      index.set(`${l.log_date}|${l.meal}`, l);
+      byDate.set(l.log_date, [...(byDate.get(l.log_date) ?? []), l]);
+    }
+    return { index, byDate };
+  }, [logs]);
+  return { logs, goals, ...maps };
+}
+
+type Key =
+  | "workouts"
+  | "templates"
+  | "exercises"
+  | "weights"
+  | "profile"
+  | "goals"
+  | "commitments"
+  | "supplements"
+  | "schedules"
+  | "doses"
+  | "meals"
+  | "mealGoals";
 
 /** Grava no banco, atualiza as listas afetadas e mostra o erro em português se falhar. */
 export function useAction<T, R = unknown>(

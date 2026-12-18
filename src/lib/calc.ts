@@ -215,3 +215,277 @@ export function splitCommitments<T extends { event_date: string }>(list: T[], to
   const past = list.filter((c) => c.event_date < today).sort((a, b) => b.event_date.localeCompare(a.event_date));
   return { upcoming, past };
 }
+
+// ---------- Datas das rotinas (suplementação e alimentação) ----------
+
+function dayNum(date: string): number {
+  const [y, m, d] = date.split("-").map(Number);
+  return Math.round(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1) / 86400000);
+}
+export function addDays(date: string, n: number): string {
+  return new Date((dayNum(date) + n) * 86400000).toISOString().slice(0, 10);
+}
+/** Dia da semana de uma data local: 0 = segunda ... 6 = domingo. */
+export function weekdayOf(date: string): number {
+  return (((dayNum(date) + 3) % 7) + 7) % 7;
+}
+/** Primeiro e último dia de um mês "yyyy-MM". */
+export function monthRange(ym: string): { from: string; to: string } {
+  const [y, m] = ym.split("-").map(Number);
+  const last = new Date(Date.UTC(y ?? 1970, m ?? 1, 0)).getUTCDate();
+  return { from: `${ym}-01`, to: `${ym}-${String(last).padStart(2, "0")}` };
+}
+export function shiftMonth(ym: string, n: number): string {
+  const [y, m] = ym.split("-").map(Number);
+  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1 + n, 1)).toISOString().slice(0, 7);
+}
+/** Diferença em pontos percentuais; sem comparação quando um dos lados não tem dados. */
+export function pointsDiff(cur: number | null, prev: number | null): number | null {
+  return cur === null || prev === null ? null : Math.round((cur - prev) * 10) / 10;
+}
+
+/** Cor de um dia no calendário: verde, amarelo, vermelho, cinza (nada programado/registrado) ou sem marca. */
+export type Tone = "good" | "warn" | "bad" | "none" | "plain";
+
+// ---------- Suplementação ----------
+
+export interface SupplementInfo {
+  id: string;
+  start_date: string;
+  end_date: string | null;
+  deleted_on: string | null;
+}
+export interface ScheduleVersion {
+  supplement_id: string;
+  valid_from: string;
+  weekdays: number[];
+  active: boolean;
+}
+export interface DoseLog {
+  supplement_id: string;
+  log_date: string;
+  status: "taken" | "missed";
+  confirmed_at: string;
+}
+
+/** Programação mais recente cadastrada (a que vale daqui para frente). */
+export function latestSchedule(versions: ScheduleVersion[], supplementId: string): ScheduleVersion | undefined {
+  let best: ScheduleVersion | undefined;
+  for (const v of versions) if (v.supplement_id === supplementId && (!best || v.valid_from > best.valid_from)) best = v;
+  return best;
+}
+/** Programação que valia em um dia: a mais recente definida até ele. Mudanças posteriores não alteram dias anteriores. */
+export function scheduleFor(versions: ScheduleVersion[], supplementId: string, date: string): ScheduleVersion | undefined {
+  let best: ScheduleVersion | undefined;
+  let earliest: ScheduleVersion | undefined;
+  for (const v of versions) {
+    if (v.supplement_id !== supplementId) continue;
+    if (!earliest || v.valid_from < earliest.valid_from) earliest = v;
+    if (v.valid_from <= date && (!best || v.valid_from > best.valid_from)) best = v;
+  }
+  return best ?? earliest;
+}
+/** O suplemento gera uma dose nesse dia? Pausados, encerrados e excluídos não geram novas doses. */
+export function isScheduled(s: SupplementInfo, versions: ScheduleVersion[], date: string): boolean {
+  if (date < s.start_date) return false;
+  if (s.end_date && date > s.end_date) return false;
+  if (s.deleted_on && date >= s.deleted_on) return false;
+  const v = scheduleFor(versions, s.id, date);
+  return !!v && v.active && v.weekdays.includes(weekdayOf(date));
+}
+
+export const doseKey = (supplementId: string, date: string) => `${supplementId}|${date}`;
+/** Um registro por suplemento e dia: um segundo clique nunca conta de novo. */
+export function indexDoses(logs: DoseLog[]): Map<string, DoseLog> {
+  const m = new Map<string, DoseLog>();
+  for (const l of logs) m.set(doseKey(l.supplement_id, l.log_date), l);
+  return m;
+}
+
+export interface Dose<S> {
+  supplement: S;
+  status: "taken" | "missed" | "pending";
+  /** false quando o dia passou sem nenhum registro (conta como não tomada). */
+  recorded: boolean;
+  confirmedAt: string | null;
+}
+/** Doses de um dia: as programadas e as que têm registro. Sem registro: pendente hoje, não tomada em dias passados. */
+export function dosesForDay<S extends SupplementInfo>(
+  supplements: S[],
+  versions: ScheduleVersion[],
+  index: Map<string, DoseLog>,
+  date: string,
+  today: string,
+): Dose<S>[] {
+  const out: Dose<S>[] = [];
+  for (const s of supplements) {
+    const log = index.get(doseKey(s.id, date));
+    if (log) out.push({ supplement: s, status: log.status, recorded: true, confirmedAt: log.confirmed_at });
+    else if (isScheduled(s, versions, date))
+      out.push({ supplement: s, status: date < today ? "missed" : "pending", recorded: false, confirmedAt: null });
+  }
+  return out;
+}
+
+export function summarizeDoses(doses: { status: "taken" | "missed" | "pending" }[]) {
+  let taken = 0;
+  let missed = 0;
+  let pending = 0;
+  for (const d of doses) {
+    if (d.status === "taken") taken++;
+    else if (d.status === "missed") missed++;
+    else pending++;
+  }
+  return { total: doses.length, taken, missed, pending };
+}
+
+/** Verde: todos tomados. Amarelo: parte. Vermelho: nenhum. Cinza: nada programado. Considera todos os suplementos do dia. */
+export function supplementDayTone(doses: { status: "taken" | "missed" | "pending" }[], date: string, today: string): Tone {
+  if (doses.length === 0) return "none";
+  if (date > today) return "plain";
+  const s = summarizeDoses(doses);
+  if (s.taken === s.total) return "good";
+  if (s.taken > 0) return "warn";
+  if (s.pending === s.total) return "plain";
+  return "bad";
+}
+
+export interface Adherence {
+  scheduled: number;
+  taken: number;
+  missed: number;
+  percent: number | null;
+}
+/** Adesão = doses tomadas ÷ doses programadas × 100. Datas futuras e doses ainda pendentes de hoje não entram. */
+export function adherence(
+  supplements: SupplementInfo[],
+  versions: ScheduleVersion[],
+  index: Map<string, DoseLog>,
+  from: string,
+  to: string,
+  today: string,
+): Adherence {
+  let scheduled = 0;
+  let taken = 0;
+  const end = to < today ? to : today;
+  for (let d = from; d <= end; d = addDays(d, 1)) {
+    for (const dose of dosesForDay(supplements, versions, index, d, today)) {
+      if (dose.status === "pending") continue;
+      scheduled++;
+      if (dose.status === "taken") taken++;
+    }
+  }
+  return { scheduled, taken, missed: scheduled - taken, percent: scheduled ? Math.round((taken / scheduled) * 1000) / 10 : null };
+}
+
+// ---------- Alimentação ----------
+
+export const MEALS = ["breakfast", "lunch", "snack", "dinner"] as const;
+export type MealKey = (typeof MEALS)[number];
+export type MealStatus = "correct" | "free" | "off";
+export const MEAL_LABELS: Record<MealKey, string> = {
+  breakfast: "Café da manhã",
+  lunch: "Almoço",
+  snack: "Café da tarde",
+  dinner: "Jantar",
+};
+export const MEAL_STATUS_LABELS: Record<MealStatus, string> = {
+  correct: "Correta",
+  free: "Refeição livre",
+  off: "Fora do planejado",
+};
+export interface MealLog {
+  log_date: string;
+  meal: MealKey;
+  status: MealStatus | null;
+  note: string | null;
+}
+
+/** Verde: só corretas. Amarelo: alguma livre e nenhuma fora. Vermelho: alguma fora. Cinza: nada registrado. Pendentes não contam. */
+export function mealDayTone(logs: { status: MealStatus | null }[]): Tone {
+  const reg = logs.filter((l) => l.status !== null);
+  if (reg.length === 0) return "none";
+  if (reg.some((l) => l.status === "off")) return "bad";
+  if (reg.some((l) => l.status === "free")) return "warn";
+  return "good";
+}
+
+export interface MealCounts {
+  correct: number;
+  free: number;
+  off: number;
+}
+export interface MealStats extends MealCounts {
+  registered: number;
+  /** Consistência: corretas + livres (a refeição livre conta como acerto) ÷ registradas. Pendentes ficam de fora. */
+  percent: number | null;
+  byMeal: Record<MealKey, MealCounts>;
+}
+export function mealStats(logs: MealLog[], from: string, to: string): MealStats {
+  const zero = (): MealCounts => ({ correct: 0, free: 0, off: 0 });
+  const byMeal: Record<MealKey, MealCounts> = { breakfast: zero(), lunch: zero(), snack: zero(), dinner: zero() };
+  const t = zero();
+  for (const l of logs) {
+    if (!l.status || l.log_date < from || l.log_date > to) continue;
+    t[l.status]++;
+    byMeal[l.meal][l.status]++;
+  }
+  const registered = t.correct + t.free + t.off;
+  return { ...t, registered, percent: registered ? Math.round(((t.correct + t.free) / registered) * 1000) / 10 : null, byMeal };
+}
+
+export interface MealGoals {
+  week_start: string;
+  breakfast: number;
+  lunch: number;
+  snack: number;
+  dinner: number;
+}
+/** Metas usadas em uma semana: a definição mais recente feita até ela. Mudar depois não altera semanas anteriores. */
+export function mealGoalsForWeek(entries: MealGoals[], date: string): MealGoals | null {
+  const week = weekStart(date);
+  let best: MealGoals | null = null;
+  for (const e of entries) if (e.week_start <= week && (!best || e.week_start > best.week_start)) best = e;
+  return best;
+}
+
+export interface MealGoalProgress {
+  goal: number;
+  done: number;
+  percent: number;
+  reached: boolean;
+}
+/** Dias da semana em que cada refeição foi cumprida (correta ou livre) frente à meta. */
+export function mealGoalProgress(logs: MealLog[], goals: Record<MealKey, number>, date: string): Record<MealKey, MealGoalProgress> {
+  const from = weekStart(date);
+  const to = addDays(from, 6);
+  const days: Record<MealKey, Set<string>> = { breakfast: new Set(), lunch: new Set(), snack: new Set(), dinner: new Set() };
+  for (const l of logs) {
+    if (l.log_date < from || l.log_date > to) continue;
+    if (l.status === "correct" || l.status === "free") days[l.meal].add(l.log_date);
+  }
+  const one = (m: MealKey): MealGoalProgress => {
+    const goal = goals[m];
+    const done = days[m].size;
+    return { goal, done, percent: goal > 0 ? Math.min(100, Math.round((done / goal) * 100)) : 100, reached: done >= goal };
+  };
+  return { breakfast: one("breakfast"), lunch: one("lunch"), snack: one("snack"), dinner: one("dinner") };
+}
+
+/** Quantas metas de refeição foram cumpridas nas semanas que começam dentro do período (até a semana atual). */
+export function goalsFulfilment(logs: MealLog[], entries: MealGoals[], from: string, to: string, today: string): { met: number; total: number } {
+  let met = 0;
+  let total = 0;
+  let w = weekStart(from);
+  if (w < from) w = addDays(w, 7);
+  for (; w <= to && w <= today; w = addDays(w, 7)) {
+    const g = mealGoalsForWeek(entries, w);
+    if (!g) continue;
+    const p = mealGoalProgress(logs, g, w);
+    for (const m of MEALS) {
+      total++;
+      if (p[m].reached) met++;
+    }
+  }
+  return { met, total };
+}

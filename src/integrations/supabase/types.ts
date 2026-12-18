@@ -67,6 +67,71 @@ export type Database = {
         }
         Relationships: []
       }
+      meal_goals: {
+        Row: {
+          breakfast: number
+          dinner: number
+          id: string
+          lunch: number
+          snack: number
+          updated_at: string
+          user_id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          breakfast: number
+          dinner: number
+          id?: string
+          lunch: number
+          snack: number
+          updated_at?: string
+          user_id?: string
+          week_start: string
+        }
+        Update: {
+          breakfast?: number
+          dinner?: number
+          id?: string
+          lunch?: number
+          snack?: number
+          updated_at?: string
+          user_id?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
+      meal_logs: {
+        Row: {
+          id: string
+          log_date: string
+          meal: string
+          note: string | null
+          status: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          log_date: string
+          meal: string
+          note?: string | null
+          status?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          id?: string
+          log_date?: string
+          meal?: string
+          note?: string | null
+          status?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           age: number | null
@@ -95,6 +160,118 @@ export type Database = {
           id?: string
           last_progress_exercise_key?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      supplement_logs: {
+        Row: {
+          confirmed_at: string
+          id: string
+          log_date: string
+          status: string
+          supplement_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          confirmed_at?: string
+          id?: string
+          log_date: string
+          status: string
+          supplement_id: string
+          user_id?: string
+        }
+        Update: {
+          confirmed_at?: string
+          id?: string
+          log_date?: string
+          status?: string
+          supplement_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplement_logs_supplement_id_fkey"
+            columns: ["supplement_id"]
+            isOneToOne: false
+            referencedRelation: "supplements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplement_schedules: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          supplement_id: string
+          user_id: string
+          valid_from: string
+          weekdays: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          supplement_id: string
+          user_id?: string
+          valid_from: string
+          weekdays?: number[]
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          supplement_id?: string
+          user_id?: string
+          valid_from?: string
+          weekdays?: number[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplement_schedules_supplement_id_fkey"
+            columns: ["supplement_id"]
+            isOneToOne: false
+            referencedRelation: "supplements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplements: {
+        Row: {
+          created_at: string
+          deleted_on: string | null
+          dosage: string | null
+          end_date: string | null
+          id: string
+          name: string
+          notes: string | null
+          start_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deleted_on?: string | null
+          dosage?: string | null
+          end_date?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          start_date: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_on?: string | null
+          dosage?: string | null
+          end_date?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          start_date?: string
+          user_id?: string
         }
         Relationships: []
       }
