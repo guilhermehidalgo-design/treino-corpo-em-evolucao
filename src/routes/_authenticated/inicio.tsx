@@ -5,7 +5,7 @@ import { Sparkline } from "@/components/line-chart";
 import { Card, DeltaBadge, toneOf } from "@/components/mt";
 import { WorkoutCalendar } from "@/components/workout-calendar";
 import { MealToday, SupplementToday } from "@/components/quick-log";
-import { RunShoe } from "@/components/icons";
+import { Runner } from "@/components/icons";
 import { TrainPicker } from "@/components/train-picker";
 import { LevelHero, Ring } from "@/components/level";
 import { useAchievements, useCommitments, useGoals, useHistory, useProfile, useRuns, useWeights, useWorkouts } from "@/hooks/use-app-data";
@@ -114,7 +114,7 @@ function RunWeek() {
   const monthSeconds = totals(runsBetween(runs, `${today.slice(0, 7)}-01`, today)).seconds;
   const tile = (
     <GoalTile
-      icon={RunShoe}
+      icon={Runner}
       title="Corrida"
       percent={w.percent}
       highlight={w.reached || !w.goal}

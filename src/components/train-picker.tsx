@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Dumbbell, Plus } from "lucide-react";
 import { useState } from "react";
 import { FormDialog } from "./dialogs";
-import { RunShoe } from "./icons";
+import { Runner } from "./icons";
 import { RunDialog } from "./run-dialog";
 
 const tile =
@@ -25,7 +25,7 @@ export function TrainPicker() {
       <FormDialog open={step === "pick"} onOpenChange={close} title="Treinar" description="O que você vai registrar?">
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className={tile} onClick={() => setStep("run")}>
-            <RunShoe className="size-9 text-primary" strokeWidth={1.6} />
+            <Runner className="size-9 text-primary" strokeWidth={1.6} />
             Corrida
           </button>
           <Link to="/registrar" className={tile}>

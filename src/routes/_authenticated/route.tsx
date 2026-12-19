@@ -2,7 +2,7 @@ import { createFileRoute, Link, Outlet, redirect, useRouter, useRouterState } fr
 import { Dumbbell, Home, User, Utensils } from "lucide-react";
 import { useEffect } from "react";
 import { AchievementToasts } from "@/components/achievement-toasts";
-import { RunShoe } from "@/components/icons";
+import { Runner } from "@/components/icons";
 import { supabase } from "@/integrations/supabase/client";
 import {
   commitmentsQuery,
@@ -66,7 +66,7 @@ export const Route = createFileRoute("/_authenticated")({
 const TABS = [
   { to: "/inicio", label: "Início", icon: Home, match: ["/inicio", "/peso", "/progressao"] },
   { to: "/treinos", label: "Treinos", icon: Dumbbell, match: ["/treinos", "/registrar", "/historico", "/editar-treino"] },
-  { to: "/corrida", label: "Corrida", icon: RunShoe, match: ["/corrida"] },
+  { to: "/corrida", label: "Corrida", icon: Runner, match: ["/corrida"] },
   { to: "/alimentacao", label: "Nutrição", icon: Utensils, match: ["/alimentacao", "/suplementacao"] },
   { to: "/perfil", label: "Perfil", icon: User, match: ["/perfil"] },
 ] as const;

@@ -835,7 +835,7 @@ export const RUN_MEDALS_2: MedalDef[] = [
     "Uma Maratona Somada",
     "bronze",
     40,
-    "RunShoe",
+    "Runner",
     "Somando tudo, você já correu uma maratona.",
     "Somar 42,2 km em corridas.",
     (f) => thresholdSteps(f.runKmSteps, f.runTotalKm, 42.195, "km"),
@@ -1241,7 +1241,7 @@ export const RUN_MEDALS: MedalDef[] = [
     "Primeira Passada",
     "bronze",
     30,
-    "RunShoe",
+    "Runner",
     "A primeira corrida de muitas.",
     "Registrar a primeira corrida.",
     (f) => first(f.runs[0]?.date, "Primeira corrida"),
@@ -3196,7 +3196,7 @@ function buildJourney(
         kind: "corrida",
         title: `${r.title}: ${r.distance_km.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} km`,
         description: `Corrida longa em ${fmtDuration(r.duration_s)}.`,
-        icon: "RunShoe",
+        icon: "Runner",
         xp: runXp(r.distance_km),
       });
 
