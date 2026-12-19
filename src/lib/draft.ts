@@ -1,6 +1,6 @@
 import type { FormState } from "@/components/workout-form";
 
-// Rascunho do treino em andamento, guardado no aparelho para não perder nada
+// Rascunhos dos treinos em andamento, um por ficha, guardados no aparelho para não perder nada
 // se a tela for fechada sem querer. O treino só vai para o banco ao finalizar.
 export interface Draft {
   templateId: string;
@@ -9,25 +9,32 @@ export interface Draft {
 }
 const key = (userId: string) => `mt:rascunho:${userId}`;
 
-export function readDraft(userId: string): Draft | null {
+/** Do mais recente para o mais antigo. */
+export function readDrafts(userId: string): Draft[] {
   try {
     const raw = localStorage.getItem(key(userId));
-    return raw ? (JSON.parse(raw) as Draft) : null;
+    if (!raw) return [];
+    // Versões antigas guardavam um rascunho só.
+    const v = JSON.parse(raw) as Draft | Draft[];
+    return Array.isArray(v) ? v : [v];
   } catch {
-    return null;
+    return [];
   }
 }
-export function writeDraft(userId: string, d: Draft): void {
+function save(userId: string, list: Draft[]): void {
   try {
-    localStorage.setItem(key(userId), JSON.stringify(d));
+    if (list.length) localStorage.setItem(key(userId), JSON.stringify(list));
+    else localStorage.removeItem(key(userId));
   } catch {
     /* armazenamento indisponível: segue sem rascunho */
   }
 }
-export function clearDraft(userId: string): void {
-  try {
-    localStorage.removeItem(key(userId));
-  } catch {
-    /* idem */
-  }
+export function writeDraft(userId: string, d: Draft): void {
+  save(userId, [d, ...readDrafts(userId).filter((x) => x.templateId !== d.templateId)]);
+}
+export function clearDraft(userId: string, templateId: string): void {
+  save(
+    userId,
+    readDrafts(userId).filter((x) => x.templateId !== templateId),
+  );
 }

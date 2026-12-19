@@ -269,8 +269,10 @@ input::-webkit-date-and-time-value {
   text-align: left;
 }
 /* O campo de data inteiro abre o calendário; sem o ícone, a data cabe inteira em meia tela. */
-input[type="date"] {
-  position: relative;
+@layer base {
+  input[type="date"] {
+    position: relative;
+  }
 }
 input[type="date"]::-webkit-calendar-picker-indicator {
   position: absolute;

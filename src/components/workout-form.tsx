@@ -6,7 +6,15 @@ import { useAction, useHistory } from "@/hooks/use-app-data";
 import { isStagnant, sessionMetrics, type Session } from "@/lib/calc";
 import { saveWorkout } from "@/lib/data";
 import { exKey } from "@/lib/derive";
-import { dayStr, fmtDayLong, fmtNum, parseDay, parseDecimal, splitTemplateName, todayStr } from "@/lib/format";
+import {
+  dayStr,
+  fmtDayLong,
+  fmtNum,
+  parseDay,
+  parseDecimal,
+  splitTemplateName,
+  todayStr,
+} from "@/lib/format";
 import { btnPrimary, Card, DeltaBadge, Field, iconBtn, PageHeader } from "./mt";
 
 export interface FormSet {
@@ -37,7 +45,13 @@ export function lastPerformanceLine(s: Session): string {
 function performedAtFor(date: string, original?: string, startedAt?: string): string {
   const d = parseDay(date);
   // Hora de início do treino: a original ao editar; num treino novo de hoje, quando começou a ser preenchido.
-  const t = original ? new Date(original) : date === todayStr() ? (startedAt && dayStr(new Date(startedAt)) === date ? new Date(startedAt) : new Date()) : null;
+  const t = original
+    ? new Date(original)
+    : date === todayStr()
+      ? startedAt && dayStr(new Date(startedAt)) === date
+        ? new Date(startedAt)
+        : new Date()
+      : null;
   if (t) d.setHours(t.getHours(), t.getMinutes(), t.getSeconds());
   else d.setHours(12);
   return d.toISOString();
@@ -83,7 +97,13 @@ export function WorkoutForm({
         if (!s.reps.trim() && !s.weight.trim()) continue;
         const reps = parseDecimal(s.reps);
         const weight = parseDecimal(s.weight);
-        if (reps === null || !Number.isInteger(reps) || reps <= 0 || weight === null || weight < 0) {
+        if (
+          reps === null ||
+          !Number.isInteger(reps) ||
+          reps <= 0 ||
+          weight === null ||
+          weight < 0
+        ) {
           toast.error(`Preencha repetições e peso da série ${j + 1} de ${e.name}.`);
           return;
         }
@@ -127,7 +147,10 @@ export function WorkoutForm({
           <ExerciseCard
             key={i}
             exercise={e}
-            sessions={history.get(exKey({ exercise_id: e.exercise_id, exercise_name: e.name }))?.sessions ?? []}
+            sessions={
+              history.get(exKey({ exercise_id: e.exercise_id, exercise_name: e.name }))?.sessions ??
+              []
+            }
             workoutId={workoutId}
             onChange={(fn) => setExercise(i, fn)}
           />
@@ -173,7 +196,10 @@ function ExerciseCard({
   const setField = (j: number, k: keyof FormSet, v: string) =>
     onChange((e) => ({ ...e, sets: e.sets.map((s, x) => (x === j ? { ...s, [k]: v } : s)) }));
   const addSets = (count: number) =>
-    onChange((e) => ({ ...e, sets: [...e.sets, ...Array.from({ length: count }, () => ({ reps: "", weight: "" }))] }));
+    onChange((e) => ({
+      ...e,
+      sets: [...e.sets, ...Array.from({ length: count }, () => ({ reps: "", weight: "" }))],
+    }));
 
   return (
     <Card>
@@ -194,7 +220,9 @@ function ExerciseCard({
         {ref.last ? (
           <Link
             to="/progressao"
-            search={{ exercicio: exKey({ exercise_id: exercise.exercise_id, exercise_name: exercise.name }) }}
+            search={{
+              exercicio: exKey({ exercise_id: exercise.exercise_id, exercise_name: exercise.name }),
+            }}
             aria-label={`Ver progressão de ${exercise.name}`}
             className={iconBtn}
           >
@@ -230,24 +258,34 @@ function ExerciseCard({
                   type="button"
                   aria-label={`Remover série ${j + 1}`}
                   className="-my-2 -mr-2 flex size-10 items-center justify-center text-subtle"
-                  onClick={() => onChange((e) => ({ ...e, sets: e.sets.filter((_, x) => x !== j) }))}
+                  onClick={() =>
+                    onChange((e) => ({ ...e, sets: e.sets.filter((_, x) => x !== j) }))
+                  }
                 >
                   <X className="size-4" />
                 </button>
               </div>
               <div className="mt-1 grid grid-cols-2 gap-3">
-                <Field label="Repetições" className="h-8 text-2xl"
-                    inputMode="numeric"
-                    placeholder="0"
-                    value={s.reps}
-                    onChange={(ev) => setField(j, "reps", ev.target.value.replace(/\D/g, "").slice(0, 3))}
-                  />
-                <Field label="Peso (kg)" className="h-8 text-2xl"
-                    inputMode="decimal"
-                    placeholder="0"
-                    value={s.weight}
-                    onChange={(ev) => setField(j, "weight", ev.target.value.replace(/[^\d.,]/g, "").slice(0, 7))}
-                  />
+                <Field
+                  label="Repetições"
+                  className="h-8 text-2xl"
+                  inputMode="numeric"
+                  placeholder="0"
+                  value={s.reps}
+                  onChange={(ev) =>
+                    setField(j, "reps", ev.target.value.replace(/\D/g, "").slice(0, 3))
+                  }
+                />
+                <Field
+                  label="Peso (kg)"
+                  className="h-8 text-2xl"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={s.weight}
+                  onChange={(ev) =>
+                    setField(j, "weight", ev.target.value.replace(/[^\d.,]/g, "").slice(0, 7))
+                  }
+                />
               </div>
             </div>
           ))}

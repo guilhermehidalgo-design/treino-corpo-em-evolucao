@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { AchievementToasts } from "@/components/achievement-toasts";
 import { Runner } from "@/components/icons";
 import { Onboarding } from "@/components/onboarding";
+import { useClock } from "@/hooks/use-clock";
 import { useMealData, useProfile, useRuns, useWeights, useWorkouts } from "@/hooks/use-app-data";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -93,6 +94,7 @@ function AppShell() {
   const search = useRouterState({ select: (s) => s.location.searchStr });
   const { user } = Route.useRouteContext();
   const router = useRouter();
+  const day = useClock().split("|")[0];
   // Baixa o código das telas logo após abrir, para nenhum toque esperar a internet.
   useEffect(() => {
     const t = setTimeout(() => {
@@ -109,7 +111,8 @@ function AppShell() {
     <div className="mx-auto min-h-dvh max-w-xl px-4 pt-1">
       <AchievementToasts userId={user.id} />
       <main className={filling ? "" : "pb-24"}>
-        <Outlet />
+        {/* Virou o dia com o app aberto: a tela é montada de novo com a data certa (menos no meio de um treino). */}
+        <Outlet key={filling ? "treino" : day} />
       </main>
       {filling ? null : (
         <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-sm">

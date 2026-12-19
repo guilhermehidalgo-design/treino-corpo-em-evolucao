@@ -9,6 +9,7 @@ import { Runner } from "@/components/icons";
 import { TrainPicker } from "@/components/train-picker";
 import { LevelHero, Ring } from "@/components/level";
 import { useAchievements, useCommitments, useGoals, useHistory, useProfile, useRuns, useWeights, useWorkouts } from "@/hooks/use-app-data";
+import { useClock } from "@/hooks/use-clock";
 import { fmtHours, runsBetween, totals, weekKm } from "@/lib/runs";
 import {
   daysUntil,
@@ -21,7 +22,7 @@ import {
   weekStreaks,
 } from "@/lib/calc";
 import { groupByDate, sumTotals, workoutTotals } from "@/lib/derive";
-import { callName, greeting, addDaysStr, dayStr, fmtDayMonth, fmtKg, fmtNum, fmtShort, fmtSigned, fmtWeekdayLong, parseDay, todayStr } from "@/lib/format";
+import { callName, addDaysStr, dayStr, fmtDayMonth, fmtKg, fmtNum, fmtShort, fmtSigned, fmtWeekdayLong, parseDay, todayStr } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 
@@ -193,6 +194,7 @@ function Inicio() {
   const first = weights[weights.length - 1];
   const last = workouts[0];
   const name = callName(profile);
+  const period = useClock().split("|")[1];
 
   const openDay = (date: string) => {
     const list = d.byDate.get(date) ?? [];
@@ -219,7 +221,7 @@ function Inicio() {
 
       <section>
         <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-balance">
-          {greeting(new Date().getHours())}
+          {period}
           {name ? `, ${name}` : ""}.
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -400,7 +402,7 @@ function Inicio() {
         <div className="mt-1 -mb-2 divide-y divide-border">
           <MonthRow label="Treinos realizados" cur={d.month.workouts} prev={d.prevMonth.workouts} />
           <MonthRow label="Séries realizadas" cur={d.month.sets} prev={d.prevMonth.sets} />
-          <MonthRow label="Volume levantado" cur={d.month.volume} prev={d.prevMonth.volume} unit=" kg" />
+          <MonthRow label="Volume" cur={d.month.volume} prev={d.prevMonth.volume} unit=" kg" />
         </div>
       </Card>
 

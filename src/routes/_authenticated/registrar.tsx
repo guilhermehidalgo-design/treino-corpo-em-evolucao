@@ -4,9 +4,10 @@ import { useState } from "react";
 import { btnPrimary, btnSecondary, Card, EmptyState, PageHeader } from "@/components/mt";
 import { WorkoutForm, type FormState } from "@/components/workout-form";
 import { useTemplates } from "@/hooks/use-app-data";
-import { clearDraft, readDraft, writeDraft } from "@/lib/draft";
+import { clearDraft, readDrafts, writeDraft } from "@/lib/draft";
 import { fmtDayLong, splitTemplateName, todayStr } from "@/lib/format";
 import { pageHead } from "@/lib/head";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/registrar")({
   validateSearch: (s: Record<string, unknown>): { ficha?: string } => {
@@ -22,7 +23,7 @@ function Registrar() {
   const { user } = Route.useRouteContext();
   const templates = useTemplates();
   const navigate = Route.useNavigate();
-  const [draft, setDraft] = useState(() => readDraft(user.id));
+  const [drafts, setDrafts] = useState(() => readDrafts(user.id));
 
   const template = ficha ? templates.find((t) => t.id === ficha) : undefined;
 
@@ -43,14 +44,11 @@ function Registrar() {
         </div>
       );
     }
-    const initial: FormState =
-      draft && draft.templateId === template.id
-        ? draft.state
-        : {
-            date: todayStr(),
-            startedAt: new Date().toISOString(),
-            exercises: template.exercises.map((e) => ({ exercise_id: e.exercise_id, name: e.name, sets: [] })),
-          };
+    const initial: FormState = drafts.find((d) => d.templateId === template.id)?.state ?? {
+      date: todayStr(),
+      startedAt: new Date().toISOString(),
+      exercises: template.exercises.map((e) => ({ exercise_id: e.exercise_id, name: e.name, sets: [] })),
+    };
     return (
       <WorkoutForm
         key={template.id}
@@ -60,14 +58,14 @@ function Registrar() {
         initial={initial}
         onChange={(state) => writeDraft(user.id, { templateId: template.id, templateName: template.name, state })}
         onSaved={(id) => {
-          clearDraft(user.id);
+          clearDraft(user.id, template.id);
           void navigate({ to: "/historico/$treinoId", params: { treinoId: id }, search: { resumo: true }, replace: true });
         }}
       />
     );
   }
 
-  const draftAlive = draft && templates.some((t) => t.id === draft.templateId) ? draft : null;
+  const alive = drafts.filter((d) => templates.some((t) => t.id === d.templateId));
 
   return (
     <div>
@@ -75,27 +73,27 @@ function Registrar() {
       <h2 className="text-3xl font-extrabold tracking-tight">Qual treino você fez?</h2>
       <p className="mt-1 text-muted-foreground">{fmtDayLong(todayStr())}</p>
 
-      {draftAlive ? (
-        <Card className="mt-5">
+      {alive.map((draft) => (
+        <Card key={draft.templateId} className="mt-3">
           <p className="text-sm font-medium text-primary">Treino em andamento</p>
-          <p className="mt-1 text-lg font-semibold">{draftAlive.templateName}</p>
+          <p className="mt-1 text-lg font-semibold">{draft.templateName}</p>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <button
               type="button"
               className={btnSecondary}
               onClick={() => {
-                clearDraft(user.id);
-                setDraft(null);
+                clearDraft(user.id, draft.templateId);
+                setDrafts(readDrafts(user.id));
               }}
             >
               Descartar
             </button>
-            <Link to="/registrar" search={{ ficha: draftAlive.templateId }} className={`${btnSecondary} bg-primary text-primary-foreground`}>
+            <Link to="/registrar" search={{ ficha: draft.templateId }} className={cn(btnSecondary, "bg-primary text-primary-foreground")}>
               Continuar
             </Link>
           </div>
         </Card>
-      ) : null}
+      ))}
 
       {templates.length === 0 ? (
         <div className="mt-5">
