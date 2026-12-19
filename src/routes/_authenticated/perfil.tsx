@@ -3,15 +3,17 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, LineChart, LogOut, Pencil, Plus, Scale, Trash2, Trophy } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { CommitmentDialog, ConfirmDialog } from "@/components/dialogs";
+import { CommitmentDialog, ConfirmDialog, FormDialog } from "@/components/dialogs";
 import { btnPrimary, btnSecondary, Card, Field, iconBtn, PageHeader, Stat } from "@/components/mt";
 import { useAchievements, useAction, useCommitments, useGoals, useProfile, useWeights } from "@/hooks/use-app-data";
 import { supabase } from "@/integrations/supabase/client";
 import { ageOn, daysUntil, goalForWeek, splitCommitments, weekStart } from "@/lib/calc";
 import { deleteCommitment, saveProfile, saveRunGoal, saveWeeklyGoal, saveWeight, type Commitment } from "@/lib/data";
 import { runGoalForWeek } from "@/lib/runs";
+import { deleteMyAccount } from "@/lib/account.functions";
 import { callName, fmtDayLong, fmtNum, parseDecimal, todayStr } from "@/lib/format";
 import { pageHead } from "@/lib/head";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/perfil")({
   head: () => pageHead("Meu Perfil", "Seus dados pessoais e atalhos de evolução."),
@@ -31,6 +33,7 @@ function Perfil() {
   const currentGoal = goalForWeek(goals, today);
   const { upcoming, past } = splitCommitments(commitments, today);
   const [dialog, setDialog] = useState<{ open: boolean; entry: Commitment | null }>({ open: false, entry: null });
+  const [erasing, setErasing] = useState(false);
   const [removing, setRemoving] = useState<Commitment | null>(null);
   const del = useAction(deleteCommitment, ["commitments"], { success: "Compromisso excluído." });
 
@@ -188,7 +191,54 @@ function Perfil() {
         <LogOut className="size-4" strokeWidth={1.75} />
         Sair da conta
       </button>
+      <button type="button" className="mx-auto mt-2 block min-h-11 px-4 text-sm text-subtle" onClick={() => setErasing(true)}>
+        Excluir conta
+      </button>
+      <FormDialog open={erasing} onOpenChange={setErasing} title="Excluir conta" description="Apaga a conta e todos os registros, sem volta.">
+        {erasing ? <EraseForm userId={user.id} onDone={signOut} /> : null}
+      </FormDialog>
     </div>
+  );
+}
+
+/** Exclusão definitiva: só libera o botão depois de escrever EXCLUIR. */
+function EraseForm({ userId, onDone }: { userId: string; onDone: () => Promise<void> }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await deleteMyAccount();
+    } catch (err) {
+      console.error(err);
+      setBusy(false);
+      return void toast.error("Não foi possível excluir a conta. Tente de novo.");
+    }
+    for (const k of Object.keys(localStorage)) if (k.startsWith("mt:") && k.includes(userId)) localStorage.removeItem(k);
+    await onDone();
+    toast.success("Conta excluída.");
+  };
+  return (
+    <form onSubmit={(e) => void submit(e)} className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        Treinos, corridas, alimentação, peso e medalhas são apagados para sempre. Não dá para recuperar.
+      </p>
+      <Field
+        label="Escreva EXCLUIR para confirmar"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        autoComplete="off"
+        autoCapitalize="characters"
+      />
+      <button
+        type="submit"
+        className={cn(btnPrimary, "bg-destructive text-destructive-foreground")}
+        disabled={busy || text.trim().toUpperCase() !== "EXCLUIR"}
+      >
+        {busy ? "Excluindo…" : "Excluir para sempre"}
+      </button>
+    </form>
   );
 }
 

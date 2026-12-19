@@ -3,10 +3,12 @@ import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { btnPrimary, btnSecondary, Card, EmptyState, PageHeader } from "@/components/mt";
 import { WorkoutForm, type FormState } from "@/components/workout-form";
-import { useTemplates } from "@/hooks/use-app-data";
+import { useHistory, useTemplates } from "@/hooks/use-app-data";
+import { exKey } from "@/lib/derive";
 import { clearDraft, readDrafts, writeDraft } from "@/lib/draft";
 import { fmtDayLong, splitTemplateName, todayStr } from "@/lib/format";
 import { pageHead } from "@/lib/head";
+import { setsFromSession } from "@/lib/sets";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/registrar")({
@@ -22,6 +24,7 @@ function Registrar() {
   const { ficha } = Route.useSearch();
   const { user } = Route.useRouteContext();
   const templates = useTemplates();
+  const history = useHistory();
   const navigate = Route.useNavigate();
   const [drafts, setDrafts] = useState(() => readDrafts(user.id));
 
@@ -47,7 +50,12 @@ function Registrar() {
     const initial: FormState = drafts.find((d) => d.templateId === template.id)?.state ?? {
       date: todayStr(),
       startedAt: new Date().toISOString(),
-      exercises: template.exercises.map((e) => ({ exercise_id: e.exercise_id, name: e.name, sets: [] })),
+      exercises: template.exercises.map((e) => ({
+        exercise_id: e.exercise_id,
+        name: e.name,
+        // Já vem com as séries do último treino: a pessoa muda só o que mudou.
+        sets: setsFromSession(history.get(exKey({ exercise_id: e.exercise_id, exercise_name: e.name }))?.sessions.at(-1)),
+      })),
     };
     return (
       <WorkoutForm

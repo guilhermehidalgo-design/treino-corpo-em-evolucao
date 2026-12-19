@@ -1,0 +1,22 @@
+{
+  "name": "My Training",
+  "short_name": "My Training",
+  "description": "Treinos, corrida, nutrição e evolução.",
+  "lang": "pt-BR",
+  "id": "/",
+  "start_url": "/inicio",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101111",
+  "theme_color": "#101111",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Registrar treino", "url": "/registrar" },
+    { "name": "Corrida", "url": "/corrida" }
+  ]
+}

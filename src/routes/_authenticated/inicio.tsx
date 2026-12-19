@@ -6,6 +6,7 @@ import { Card, DeltaBadge, toneOf } from "@/components/mt";
 import { WorkoutCalendar } from "@/components/workout-calendar";
 import { MealToday, SupplementToday } from "@/components/quick-log";
 import { Runner } from "@/components/icons";
+import { SummaryCard } from "@/components/summary-card";
 import { TrainPicker } from "@/components/train-picker";
 import { LevelHero, Ring } from "@/components/level";
 import { useAchievements, useCommitments, useGoals, useHistory, useProfile, useRuns, useWeights, useWorkouts } from "@/hooks/use-app-data";
@@ -394,17 +395,15 @@ function Inicio() {
         ) : null}
       </Card>
 
-      <Card>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-          <p className="card-title">Mês contra mês</p>
-          <span className="text-xs text-muted-foreground">mês atual até hoje</span>
-        </div>
-        <div className="mt-1 -mb-2 divide-y divide-border">
-          <MonthRow label="Treinos realizados" cur={d.month.workouts} prev={d.prevMonth.workouts} />
-          <MonthRow label="Séries realizadas" cur={d.month.sets} prev={d.prevMonth.sets} />
-          <MonthRow label="Volume" cur={d.month.volume} prev={d.prevMonth.volume} unit=" kg" />
-        </div>
-      </Card>
+      <SummaryCard
+        month={
+          <div className="mt-2 -mb-2 divide-y divide-border">
+            <MonthRow label="Treinos realizados" cur={d.month.workouts} prev={d.prevMonth.workouts} />
+            <MonthRow label="Séries realizadas" cur={d.month.sets} prev={d.prevMonth.sets} />
+            <MonthRow label="Volume" cur={d.month.volume} prev={d.prevMonth.volume} unit=" kg" />
+          </div>
+        }
+      />
 
       <Card>
         <WorkoutCalendar days={new Set(d.byDate.keys())} onDay={openDay} />

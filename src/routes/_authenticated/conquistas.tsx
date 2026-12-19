@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, Lock, Sparkles } from "lucide-react";
+import { ChevronRight, Lock, Share2, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Medal, ICONS, RARITY_TEXT } from "@/components/medal";
-import { Card, Chip, EmptyState, PageHeader } from "@/components/mt";
+import { btnSecondary, Card, Chip, EmptyState, PageHeader } from "@/components/mt";
 import { LevelHero } from "@/components/level";
 import { ProgressBar } from "@/components/rotina";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -21,6 +21,7 @@ import {
 } from "@/lib/achievements";
 import { fmtDayLong, fmtFull, fmtMonthYear, fmtNum, todayStr } from "@/lib/format";
 import { clean, pageHead } from "@/lib/head";
+import { openShare } from "@/lib/share";
 import { cn } from "@/lib/utils";
 
 type Aba = "colecao" | "niveis" | "jornada" | "recordes";
@@ -685,6 +686,17 @@ export function MedalDialog({ medal, onClose }: { medal: MedalState | null; onCl
             <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
               +{def.xp} XP
             </span>
+            <button
+              type="button"
+              className={cn(btnSecondary, "mt-2")}
+              onClick={() => {
+                onClose();
+                openShare({ kind: "medal", id: def.id });
+              }}
+            >
+              <Share2 className="size-4" strokeWidth={1.75} />
+              Compartilhar
+            </button>
           </div>
         ) : p.unavailable ? (
           <div className="mt-4 text-sm text-muted-foreground">

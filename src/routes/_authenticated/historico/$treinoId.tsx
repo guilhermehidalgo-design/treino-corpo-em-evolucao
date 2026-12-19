@@ -1,13 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, CircleCheck, Minus, Pencil, Trash2, TrendingUp, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUp, CircleCheck, Minus, Pencil, Share2, Trash2, TrendingUp, Trophy } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/dialogs";
-import { btnPrimary, btnSecondary, Card, DeltaBadge, EmptyState, PageHeader, Stat, toneOf } from "@/components/mt";
+import { btnPrimary, btnSecondary, Card, DeltaBadge, EmptyState, iconBtn, PageHeader, Stat, toneOf } from "@/components/mt";
 import { useAction, useHistory, useWorkouts } from "@/hooks/use-app-data";
 import { deleteWorkout } from "@/lib/data";
 import { exerciseInsight, workoutTotals } from "@/lib/derive";
 import { fmtKg, fmtNum, fmtSigned, fmtTime, fmtWeekdayLong } from "@/lib/format";
 import { pageHead } from "@/lib/head";
+import { openShare } from "@/lib/share";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/historico/$treinoId")({
   validateSearch: (s: Record<string, unknown>): { resumo?: boolean } =>
@@ -57,12 +59,20 @@ function Treino() {
   }
 
   const totals = workoutTotals(w);
+  const share = () => openShare({ kind: "workout", id: w.id });
   const done = w.exercises.filter((e) => e.sets.length > 0);
   const skipped = w.exercises.filter((e) => e.sets.length === 0);
 
   return (
     <div>
-      <PageHeader title={resumo ? "Resumo do treino" : "Treino"} />
+      <PageHeader
+        title={resumo ? "Resumo do treino" : "Treino"}
+        right={
+          <button type="button" aria-label="Compartilhar treino" className={cn(iconBtn, "-mr-2")} onClick={share}>
+            <Share2 className="size-5" strokeWidth={1.75} />
+          </button>
+        }
+      />
       {resumo ? (
         <p className="mb-3 flex items-center gap-2 font-semibold text-primary">
           <CircleCheck className="size-5 animate-pop" strokeWidth={1.75} />
@@ -100,12 +110,12 @@ function Treino() {
                     <span className="text-muted-foreground">Série {i + 1}</span>
                     <span>
                       <span className="text-muted-foreground">— </span>
-                      {s.reps} reps × {fmtNum(s.weight_kg)} kg
+                      {s.reps} reps{s.weight_kg > 0 ? ` × ${fmtNum(s.weight_kg)} kg` : ""}
                     </span>
                   </li>
                 ))}
               </ul>
-              {ins ? (
+              {ins && (ins.metrics.maxLoad > 0 || ins.diff?.load) ? (
                 <>
                   <div className="mt-4 grid grid-cols-2 gap-2">
                     <Stat label="Maior carga" value={fmtKg(ins.metrics.maxLoad)} />
@@ -150,9 +160,15 @@ function Treino() {
       </div>
 
       {resumo ? (
-        <Link to="/inicio" className={`${btnPrimary} mt-4`}>
-          Concluir
-        </Link>
+        <>
+          <button type="button" className={cn(btnSecondary, "mt-4")} onClick={share}>
+            <Share2 className="size-4" strokeWidth={1.75} />
+            Compartilhar
+          </button>
+          <Link to="/inicio" className={cn(btnPrimary, "mt-2")}>
+            Concluir
+          </Link>
+        </>
       ) : null}
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Link to="/editar-treino/$treinoId" params={{ treinoId: w.id }} className={btnSecondary}>

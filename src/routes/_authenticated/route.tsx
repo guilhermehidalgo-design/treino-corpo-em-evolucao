@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, redirect, useRouter, useRouterState } from "@tanstack/react-router";
 import { Dumbbell, Home, User, Utensils } from "lucide-react";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { AchievementToasts } from "@/components/achievement-toasts";
 import { Runner } from "@/components/icons";
 import { Onboarding } from "@/components/onboarding";
@@ -22,7 +22,11 @@ import {
   trainingQuery,
 } from "@/lib/data";
 import { needsOnboarding } from "@/lib/onboarding";
+import { useShareRequest } from "@/lib/share";
 import { cn } from "@/lib/utils";
+
+const loadShare = () => import("@/components/share-sheet");
+const ShareSheet = lazy(loadShare);
 
 let sessionChecked = false;
 
@@ -95,12 +99,14 @@ function AppShell() {
   const { user } = Route.useRouteContext();
   const router = useRouter();
   const day = useClock().split("|")[0];
+  const share = useShareRequest();
   // Baixa o código das telas logo após abrir, para nenhum toque esperar a internet.
   useEffect(() => {
     const t = setTimeout(() => {
       for (const r of Object.values(router.routesById)) {
         if (r.id.startsWith("/_authenticated/")) void router.loadRouteChunk(r)?.catch(() => undefined);
       }
+      void loadShare().catch(() => undefined);
     }, 300);
     return () => clearTimeout(t);
   }, [router]);
@@ -114,6 +120,11 @@ function AppShell() {
         {/* Virou o dia com o app aberto: a tela é montada de novo com a data certa (menos no meio de um treino). */}
         <Outlet key={filling ? "treino" : day} />
       </main>
+      {share ? (
+        <Suspense fallback={null}>
+          <ShareSheet request={share} />
+        </Suspense>
+      ) : null}
       {filling ? null : (
         <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-sm">
           <div className="safe-bottom mx-auto grid max-w-xl grid-cols-5 px-1 pt-1.5">

@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { Share2, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { useAction } from "@/hooks/use-app-data";
@@ -15,9 +15,10 @@ import {
   type RunDistance,
   type RunRecord,
 } from "@/lib/runs";
+import { openShare } from "@/lib/share";
 import { ConfirmDialog, FormDialog } from "./dialogs";
 import { cn } from "@/lib/utils";
-import { btnPrimary, Field, fieldBox, fieldInput, fieldLabel } from "./mt";
+import { btnPrimary, btnSecondary, Field, fieldBox, fieldInput, fieldLabel } from "./mt";
 
 /** Horário salvo da corrida: o original ao editar; hoje, agora; outro dia, 9h. */
 function performedAtFor(date: string, original?: string): string {
@@ -107,8 +108,15 @@ function RunForm({ run, onDone }: { run: Run | null; onDone: () => void }) {
   const [time, setTime] = useState<[string, string, string]>(split(run?.duration_s ?? 0));
   const [confirm, setConfirm] = useState(false);
   const save = useAction(saveRun, ["workouts"], {
-    success: run ? "Corrida atualizada." : "Corrida registrada.",
-    onDone,
+    ...(run ? { success: "Corrida atualizada." } : {}),
+    onDone: (id) => {
+      onDone();
+      if (!run)
+        toast.success("Corrida registrada.", {
+          duration: 6000,
+          action: { label: "Compartilhar", onClick: () => openShare({ kind: "run", id }) },
+        });
+    },
   });
   const del = useAction(deleteWorkout, ["workouts"], { success: "Corrida excluída.", onDone });
 
@@ -182,14 +190,23 @@ function RunForm({ run, onDone }: { run: Run | null; onDone: () => void }) {
       </button>
       {run ? (
         <>
-          <button
-            type="button"
-            className="mx-auto flex min-h-11 items-center gap-2 text-sm font-semibold text-muted-foreground"
-            onClick={() => setConfirm(true)}
-          >
-            <Trash2 className="size-4" strokeWidth={1.75} />
-            Excluir corrida
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              className={btnSecondary}
+              onClick={() => {
+                onDone();
+                openShare({ kind: "run", id: run.id });
+              }}
+            >
+              <Share2 className="size-4" strokeWidth={1.75} />
+              Compartilhar
+            </button>
+            <button type="button" className={btnSecondary} onClick={() => setConfirm(true)}>
+              <Trash2 className="size-4" strokeWidth={1.75} />
+              Excluir
+            </button>
+          </div>
           <ConfirmDialog
             open={confirm}
             onOpenChange={setConfirm}

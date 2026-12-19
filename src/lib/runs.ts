@@ -200,3 +200,8 @@ export function bestEfforts(
   }
   return out;
 }
+/** Distância em que esta corrida é o melhor tempo (ex.: "5 km"). */
+export function recordOf(runs: Run[], records: RunRecords, id: string): string | undefined {
+  const best = bestEfforts(runs, records);
+  return RUN_DISTANCES.find((d) => best[d.id]?.runId === id)?.label;
+}
