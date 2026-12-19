@@ -35,7 +35,7 @@ function Perfil() {
   const [dialog, setDialog] = useState<{ open: boolean; entry: Commitment | null }>({ open: false, entry: null });
   const [erasing, setErasing] = useState(false);
   const [removing, setRemoving] = useState<Commitment | null>(null);
-  const del = useAction(deleteCommitment, ["commitments"], { success: "Compromisso excluído." });
+  const del = useAction(deleteCommitment, ["commitments"], { success: "Evento excluído." });
 
   const [name, setName] = useState(profile.full_name);
   const [nickname, setNickname] = useState(profile.nickname);
@@ -158,7 +158,7 @@ function Perfil() {
 
       <section id="compromissos" className="mt-6 scroll-mt-4">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-          <h2 className="label-caps">Meus compromissos</h2>
+          <h2 className="label-caps">Meus eventos</h2>
           <button
             type="button"
             className="flex min-h-10 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm font-semibold"
@@ -170,8 +170,8 @@ function Perfil() {
         </div>
         {commitments.length === 0 ? (
           <Card className="mt-3">
-            <p className="font-semibold">Nenhum compromisso cadastrado.</p>
-            <p className="mt-1 text-sm text-muted-foreground">Adicione sua próxima prova ou desafio para acompanhar a contagem regressiva no Início.</p>
+            <p className="font-semibold">Nenhum evento cadastrado.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Adicione sua próxima prova para acompanhar a contagem regressiva no Início.</p>
           </Card>
         ) : null}
         <CommitmentList title="Próximos eventos" items={upcoming} today={today} onEdit={(c) => setDialog({ open: true, entry: c })} onRemove={setRemoving} />
@@ -182,7 +182,7 @@ function Perfil() {
       <ConfirmDialog
         open={!!removing}
         onOpenChange={() => setRemoving(null)}
-        title="Excluir este compromisso?"
+        title="Excluir este evento?"
         text="Ele sai da sua lista de eventos e não poderá ser recuperado."
         onConfirm={() => removing && del.mutate(removing.id)}
       />

@@ -6,8 +6,25 @@ import { iconBtn } from "./mt";
 
 const WEEKDAYS = ["S", "T", "Q", "Q", "S", "S", "D"];
 
-/** Calendário mensal (segunda a domingo) com os dias de treino em verde. */
-export function WorkoutCalendar({ days, onDay }: { days: Set<string>; onDay: (date: string) => void }) {
+type Kind = "treino" | "corrida" | "ambos";
+// Treino verde, corrida branca, os dois no mesmo dia: metade de cada cor.
+const FILL: Record<Kind, string> = {
+  treino: "bg-primary",
+  corrida: "bg-foreground",
+  ambos: "bg-[linear-gradient(135deg,var(--primary)_50%,var(--foreground)_50%)]",
+};
+const LABEL: Record<Kind, string> = { treino: "Treino", corrida: "Corrida", ambos: "Treino e corrida" };
+
+/** Calendário mensal (segunda a domingo). Com `runDays`, mostra também as corridas e a legenda com o total do mês. */
+export function WorkoutCalendar({
+  days,
+  runDays,
+  onDay,
+}: {
+  days: Set<string>;
+  runDays?: Set<string>;
+  onDay: (date: string) => void;
+}) {
   const [cursor, setCursor] = useState(() => {
     const n = new Date();
     return new Date(n.getFullYear(), n.getMonth(), 1);
@@ -21,6 +38,15 @@ export function WorkoutCalendar({ days, onDay }: { days: Set<string>; onDay: (da
     ...Array.from({ length: offset }, () => null),
     ...Array.from({ length: count }, (_, i) => dayStr(new Date(y, m, i + 1))),
   ];
+  const kindOf = (d: string): Kind | null => {
+    const run = !!runDays?.has(d);
+    return days.has(d) ? (run ? "ambos" : "treino") : run ? "corrida" : null;
+  };
+  const counts: Record<Kind, number> = { treino: 0, corrida: 0, ambos: 0 };
+  for (const d of cells) {
+    const k = d && kindOf(d);
+    if (k) counts[k]++;
+  }
   const move = (n: number) => setCursor(new Date(y, m + n, 1));
 
   return (
@@ -45,14 +71,14 @@ export function WorkoutCalendar({ days, onDay }: { days: Set<string>; onDay: (da
         {cells.map((d, i) => {
           if (!d) return <span key={i} />;
           const n = Number(d.slice(8));
-          const trained = days.has(d);
+          const kind = kindOf(d);
           const cls = cn(
             "mx-auto flex size-9 items-center justify-center rounded-full text-sm",
-            trained ? "bg-primary font-bold text-primary-foreground" : "text-muted-foreground",
-            !trained && d === today && "ring-1 ring-subtle",
+            kind ? cn(FILL[kind], "font-bold text-primary-foreground") : "text-muted-foreground",
+            !kind && d === today && "ring-1 ring-subtle",
           );
-          return trained ? (
-            <button key={i} type="button" className={cls} aria-label={`Treino em ${d.slice(8)}/${d.slice(5, 7)}`} onClick={() => onDay(d)}>
+          return kind ? (
+            <button key={i} type="button" className={cls} aria-label={`${LABEL[kind]} em ${d.slice(8)}/${d.slice(5, 7)}`} onClick={() => onDay(d)}>
               {n}
             </button>
           ) : (
@@ -62,6 +88,17 @@ export function WorkoutCalendar({ days, onDay }: { days: Set<string>; onDay: (da
           );
         })}
       </div>
+      {runDays ? (
+        <ul className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
+          {(["treino", "corrida", "ambos"] as const).map((k) => (
+            <li key={k} className="flex items-center gap-1.5">
+              <span aria-hidden className={cn("size-3 rounded-full", FILL[k])} />
+              {k === "ambos" ? "Os dois" : k === "treino" ? "Só treino" : "Só corrida"}
+              <span className="font-semibold text-foreground tabular-nums">{counts[k]}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

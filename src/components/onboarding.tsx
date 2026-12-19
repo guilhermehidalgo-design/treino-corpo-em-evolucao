@@ -82,9 +82,9 @@ export function Onboarding({ userId }: { userId: string }) {
       if (supps.includes(OTHER) && !otherName.trim()) return "Informe o nome do outro suplemento.";
     }
     if (step === 3) {
-      if (event.trim() && !eventDate) return "Informe a data do desafio.";
-      if (!event.trim() && eventDate) return "Informe o nome do desafio.";
-      if (eventDate && eventDate < today) return "A data do desafio precisa ser de hoje em diante.";
+      if (event.trim() && !eventDate) return "Informe a data do evento.";
+      if (!event.trim() && eventDate) return "Informe o nome do evento.";
+      if (eventDate && eventDate < today) return "A data do evento precisa ser de hoje em diante.";
     }
     return "";
   };
@@ -324,10 +324,10 @@ export function Onboarding({ userId }: { userId: string }) {
 
         {step === 3 ? (
           <>
-            <Title>Tem um desafio marcado?</Title>
+            <Title>Tem um evento marcado?</Title>
             <div className="space-y-4">
               <Field
-                label="Nome do desafio (opcional)"
+                label="Nome do evento (opcional)"
                 placeholder="Meia maratona"
                 value={event}
                 onChange={(e) => setEvent(e.target.value)}
@@ -358,7 +358,7 @@ export function Onboarding({ userId }: { userId: string }) {
               ? "Continuar"
               : event.trim() || eventDate
                 ? "Concluir"
-                : "Concluir sem desafio"}
+                : "Concluir sem evento"}
         </button>
       </footer>
     </form>

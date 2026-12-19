@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, ClipboardList, Dumbbell, Flag, History, LineChart, Scale, Trophy, type LucideIcon } from "lucide-react";
-import { useMemo } from "react";
+import { ChevronRight, Dumbbell, Flag, LineChart, Scale, Trophy, type LucideIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { FormDialog } from "@/components/dialogs";
 import { Sparkline } from "@/components/line-chart";
 import { Card, DeltaBadge, toneOf } from "@/components/mt";
 import { WorkoutCalendar } from "@/components/workout-calendar";
@@ -11,7 +12,8 @@ import { TrainPicker } from "@/components/train-picker";
 import { LevelHero, Ring } from "@/components/level";
 import { useAchievements, useCommitments, useGoals, useHistory, useProfile, useRuns, useWeights, useWorkouts } from "@/hooks/use-app-data";
 import { useClock } from "@/hooks/use-clock";
-import { fmtHours, runsBetween, totals, weekKm } from "@/lib/runs";
+import type { Workout } from "@/lib/data";
+import { fmtDuration, fmtHours, runsBetween, totals, weekKm, type Run } from "@/lib/runs";
 import {
   daysUntil,
   goalForWeek,
@@ -197,11 +199,18 @@ function Inicio() {
   const name = callName(profile);
   const period = useClock().split("|")[1];
 
+  const runs = useRuns();
+  const runDays = useMemo(() => new Set(runs.map((r) => r.date)), [runs]);
+  const [day, setDay] = useState<string | null>(null);
+
+  // Um registro só no dia abre direto; com mais de um, pergunta qual.
   const openDay = (date: string) => {
     const list = d.byDate.get(date) ?? [];
-    const only = list.length === 1 ? list[0] : undefined;
-    if (only) void navigate({ to: "/historico/$treinoId", params: { treinoId: only.id } });
-    else void navigate({ to: "/historico", search: { dia: date } });
+    const dayRuns = runs.filter((r) => r.date === date);
+    const [only] = list;
+    if (list.length + dayRuns.length > 1) setDay(date);
+    else if (only) void navigate({ to: "/historico/$treinoId", params: { treinoId: only.id } });
+    else void navigate({ to: "/corrida", search: { aba: "calendario", mes: date.slice(0, 7), dia: date } });
   };
 
   return (
@@ -251,64 +260,6 @@ function Inicio() {
         <RunWeek />
       </div>
 
-      <MealToday />
-      <SupplementToday />
-
-      <div className="grid grid-cols-2 gap-2.5">
-        <Link to="/peso" className="block">
-          <Tile
-            icon={Scale}
-            title="Peso atual"
-            foot={
-              !current ? (
-                "Toque para registrar"
-              ) : !previous ? (
-                "Primeira pesagem"
-              ) : (
-                <>
-                  {fmtSigned(current.weight_kg - previous.weight_kg)} kg desde a última
-                  {first && first.id !== previous.id ? (
-                    <span className="block">{fmtSigned(current.weight_kg - first.weight_kg)} kg desde o início</span>
-                  ) : null}
-                </>
-              )
-            }
-          >
-            <Big unit="kg">{current ? fmtNum(current.weight_kg) : "—"}</Big>
-          </Tile>
-        </Link>
-        <Link to="/perfil" hash="compromissos" className="block">
-          <Tile
-            icon={Flag}
-            title="Desafio"
-            foot={
-              next ? (
-                <>
-                  <span className="line-clamp-2 font-medium text-foreground">
-                    {next.name}
-                    {next.distance ? ` • ${next.distance}` : ""}
-                  </span>
-                  <span className="line-clamp-2">
-                    {fmtDayMonth(next.event_date)}
-                    {next.personal_goal ? ` • ${next.personal_goal}` : ""}
-                  </span>
-                </>
-              ) : (
-                "Toque para adicionar"
-              )
-            }
-          >
-            {next && nextDays === 0 ? (
-              <p className="text-[1.625rem] leading-8 font-bold text-primary">É hoje!</p>
-            ) : (
-              <Big unit={!next ? "" : nextDays === 1 ? "dia" : "dias"}>
-                {next ? <span className="text-primary">{nextDays}</span> : "—"}
-              </Big>
-            )}
-          </Tile>
-        </Link>
-      </div>
-
       <Card className="py-3.5">
         {last ? (
           <Link
@@ -341,14 +292,62 @@ function Inicio() {
         </dl>
       </Card>
 
-      <div className="grid grid-cols-4 gap-2">
-        <Shortcut to="/treinos" label="Fichas" icon={<ClipboardList className="size-5" strokeWidth={1.5} />} />
-        <Link to="/peso" search={{ novo: true }} className={shortcutCls}>
-          <Scale className="size-5" strokeWidth={1.5} />
-          Peso
+      <MealToday />
+      <SupplementToday />
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <Link to="/peso" className="block">
+          <Tile
+            icon={Scale}
+            title="Peso atual"
+            foot={
+              !current ? (
+                "Toque para registrar"
+              ) : !previous ? (
+                "Primeira pesagem"
+              ) : (
+                <>
+                  {fmtSigned(current.weight_kg - previous.weight_kg)} kg desde a última
+                  {first && first.id !== previous.id ? (
+                    <span className="block">{fmtSigned(current.weight_kg - first.weight_kg)} kg desde o início</span>
+                  ) : null}
+                </>
+              )
+            }
+          >
+            <Big unit="kg">{current ? fmtNum(current.weight_kg) : "—"}</Big>
+          </Tile>
         </Link>
-        <Shortcut to="/historico" label="Histórico" icon={<History className="size-5" strokeWidth={1.5} />} />
-        <Shortcut to="/progressao" label="Progressão" icon={<LineChart className="size-5" strokeWidth={1.5} />} />
+        <Link to="/perfil" hash="compromissos" className="block">
+          <Tile
+            icon={Flag}
+            title="Evento"
+            foot={
+              next ? (
+                <>
+                  <span className="line-clamp-2 font-medium text-foreground">
+                    {next.name}
+                    {next.distance ? ` • ${next.distance}` : ""}
+                  </span>
+                  <span className="line-clamp-2">
+                    {fmtDayMonth(next.event_date)}
+                    {next.personal_goal ? ` • ${next.personal_goal}` : ""}
+                  </span>
+                </>
+              ) : (
+                "Toque para adicionar"
+              )
+            }
+          >
+            {next && nextDays === 0 ? (
+              <p className="text-[1.625rem] leading-8 font-bold text-primary">É hoje!</p>
+            ) : (
+              <Big unit={!next ? "" : nextDays === 1 ? "dia" : "dias"}>
+                {next ? <span className="text-primary">{nextDays}</span> : "—"}
+              </Big>
+            )}
+          </Tile>
+        </Link>
       </div>
 
       <Card>
@@ -403,21 +402,53 @@ function Inicio() {
       />
 
       <Card>
-        <WorkoutCalendar days={new Set(d.byDate.keys())} onDay={openDay} />
+        <WorkoutCalendar days={new Set(d.byDate.keys())} runDays={runDays} onDay={openDay} />
       </Card>
+      <DayDialog
+        date={day}
+        workouts={(day && d.byDate.get(day)) || []}
+        runs={runs.filter((r) => r.date === day)}
+        onClose={() => setDay(null)}
+      />
     </div>
   );
 }
 
-const shortcutCls =
-  "flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-card px-1 py-2.5 text-xs text-muted-foreground active:bg-secondary";
-
-function Shortcut({ to, label, icon }: { to: "/treinos" | "/historico" | "/progressao"; label: string; icon: React.ReactNode }) {
+/** Treinos e corridas de um dia do calendário. */
+function DayDialog({ date, workouts, runs, onClose }: { date: string | null; workouts: Workout[]; runs: Run[]; onClose: () => void }) {
+  const row = "grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl bg-secondary/60 px-4 py-2.5 active:bg-secondary";
   return (
-    <Link to={to} className={shortcutCls}>
-      {icon}
-      {label}
-    </Link>
+    <FormDialog
+      open={!!date}
+      onOpenChange={(o) => !o && onClose()}
+      title={date ? fmtDayMonth(date) : ""}
+      description="Escolha o treino ou a corrida deste dia."
+    >
+      <div className="space-y-2">
+        {workouts.map((w) => (
+          <Link key={w.id} to="/historico/$treinoId" params={{ treinoId: w.id }} className={row}>
+            <Dumbbell className="size-5 text-primary" strokeWidth={1.75} />
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{w.template_name}</span>
+              <span className="block text-xs text-muted-foreground">{workoutTotals(w).sets} séries</span>
+            </span>
+            <ChevronRight className="size-4 text-muted-foreground" />
+          </Link>
+        ))}
+        {runs.map((r) => (
+          <Link key={r.id} to="/corrida" search={{ aba: "calendario", mes: r.date.slice(0, 7), dia: r.date }} className={row}>
+            <Runner className="size-5" strokeWidth={1.75} />
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{r.title}</span>
+              <span className="block text-xs text-muted-foreground">
+                {fmtNum(r.distance_km)} km • {fmtDuration(r.duration_s)}
+              </span>
+            </span>
+            <ChevronRight className="size-4 text-muted-foreground" />
+          </Link>
+        ))}
+      </div>
+    </FormDialog>
   );
 }
 

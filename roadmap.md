@@ -26,5 +26,6 @@
 - [x] Compartilhar em imagem (1080×1920) corrida, treino, medalha e semana, com foto opcional: `src/lib/share.ts` (conteúdo), `share-draw.ts` (desenho no próprio aparelho) e `share-sheet.tsx`. Abre com `openShare(...)`. O peso nunca entra na imagem.
 - [x] Resumo da semana no Início, contra a anterior até o mesmo dia (`src/lib/week.ts`, `summary-card.tsx`), no mesmo cartão do mês.
 - [x] Excluir conta no Perfil (`src/lib/account.ts` e `account.functions.ts`): roda no servidor com a chave de administrador do Lovable Cloud, apaga as tabelas da pessoa e por último o login. Tabela nova com `user_id` precisa entrar em `USER_TABLES` (há teste que cobra). Ainda não testado com uma conta de verdade.
+- [x] Calendário do Início com treinos (verde), corridas (branco) e os dois no mesmo dia (metade de cada), com legenda e total do mês. Dia com mais de um registro abre uma janela para escolher. Atalhos do Início retirados, card do último treino antes da Alimentação, e "desafio/compromisso" virou "evento" nos textos.
 - [ ] Ideias para depois, todas grátis: metas pessoais e avaliação corporal (dariam XP extra no briefing); precisam de tabela nova, criada pelo Lovable.
 - Descartado por custo: foto com IA (rótulo de suplemento e prato). A IA do Lovable consome créditos; o app fica 100% grátis por enquanto.

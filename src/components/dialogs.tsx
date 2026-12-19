@@ -217,8 +217,8 @@ export function CommitmentDialog({
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={entry ? "Editar compromisso" : "Novo compromisso"}
-      description="Provas e desafios ficam guardados no seu perfil."
+      title={entry ? "Editar evento" : "Novo evento"}
+      description="Seus eventos ficam guardados no seu perfil."
     >
       {open ? <CommitmentForm entry={entry ?? null} onDone={() => onOpenChange(false)} /> : null}
     </FormDialog>
@@ -230,7 +230,7 @@ function CommitmentForm({ entry, onDone }: { entry: Commitment | null; onDone: (
   const [goal, setGoal] = useState(entry?.personal_goal ?? "");
   const [date, setDate] = useState(entry?.event_date ?? "");
   const [error, setError] = useState("");
-  const save = useAction(saveCommitment, ["commitments"], { success: "Compromisso salvo.", onDone });
+  const save = useAction(saveCommitment, ["commitments"], { success: "Evento salvo.", onDone });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return setError("Informe o nome do evento.");
