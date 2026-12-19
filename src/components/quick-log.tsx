@@ -14,8 +14,6 @@ import {
   MEAL_STATUS_LABELS,
   MEAL_STATUS_TONE,
   MEAL_STATUSES,
-  mealGoalProgress,
-  mealGoalsForWeek,
   MEALS,
   summarizeDoses,
   type Dose,
@@ -37,34 +35,25 @@ function CardHead({
   title,
   done,
   total,
-  note,
   action,
 }: {
   to: "/alimentacao" | "/suplementacao";
   title: string;
   done: number;
   total: number;
-  note?: string | undefined;
   /** Fica no lugar da seta. */
   action?: ReactNode;
 }) {
   return (
     <div className="flex items-center gap-2">
       <Link to={to} className="-m-2 flex min-w-0 flex-1 items-center gap-2 rounded-xl p-2">
-        <span className={cn("card-title truncate", total > 0 && done === total && "text-primary")}>
-          {title}
-        </span>
+        <span className="card-title truncate">{title}</span>
         {total > 0 ? (
           <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-            <span className="font-bold text-primary">{done}</span> de {total}
+            {done} de {total}
           </span>
         ) : null}
-        {action ? null : (
-          <span className="ml-auto flex shrink-0 items-center gap-1 text-xs text-muted-foreground tabular-nums">
-            {note}
-            <ChevronRight className="size-4" />
-          </span>
-        )}
+        {action ? null : <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" />}
       </Link>
       {action}
     </div>
@@ -72,22 +61,12 @@ function CardHead({
 }
 
 export function MealToday() {
-  const { index, logs, goals } = useMealData();
+  const { index } = useMealData();
   const today = todayStr();
   const done = MEALS.filter((m) => index.get(`${today}|${m}`)?.status).length;
-  const g = mealGoalsForWeek(goals, today);
-  const p = g ? mealGoalProgress(logs, g, today) : null;
-  const goal = p ? MEALS.reduce((a, m) => a + p[m].goal, 0) : 0;
-  const reached = p ? MEALS.reduce((a, m) => a + Math.min(p[m].done, p[m].goal), 0) : 0;
   return (
     <Card className="pb-2">
-      <CardHead
-        to="/alimentacao"
-        title="Alimentação"
-        done={done}
-        total={MEALS.length}
-        note={goal > 0 ? `semana ${reached}/${goal}` : undefined}
-      />
+      <CardHead to="/alimentacao" title="Alimentação" done={done} total={MEALS.length} />
       <div className="mt-1.5 grid grid-cols-4">
         {MEALS.map((m) => (
           <MealButton key={m} date={today} meal={m} log={index.get(`${today}|${m}`)} />
