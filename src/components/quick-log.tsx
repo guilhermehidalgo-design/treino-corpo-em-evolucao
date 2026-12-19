@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronRight, X } from "lucide-react";
+import { Check, ChevronRight, Plus, Utensils, X, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import {
   useMealData,
@@ -12,7 +12,6 @@ import {
   dosesForDay,
   MEAL_LABELS,
   MEAL_STATUS_LABELS,
-  MEAL_STATUS_SHORT,
   MEAL_STATUS_TONE,
   MEAL_STATUSES,
   mealGoalProgress,
@@ -38,12 +37,14 @@ function CardHead({
   title,
   done,
   total,
+  note,
   action,
 }: {
   to: "/alimentacao" | "/suplementacao";
   title: string;
   done: number;
   total: number;
+  note?: string | undefined;
   /** Fica no lugar da seta. */
   action?: ReactNode;
 }) {
@@ -58,7 +59,12 @@ function CardHead({
             <span className="font-bold text-primary">{done}</span> de {total}
           </span>
         ) : null}
-        {action ? null : <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" />}
+        {action ? null : (
+          <span className="ml-auto flex shrink-0 items-center gap-1 text-xs text-muted-foreground tabular-nums">
+            {note}
+            <ChevronRight className="size-4" />
+          </span>
+        )}
       </Link>
       {action}
     </div>
@@ -74,22 +80,31 @@ export function MealToday() {
   const goal = p ? MEALS.reduce((a, m) => a + p[m].goal, 0) : 0;
   const reached = p ? MEALS.reduce((a, m) => a + Math.min(p[m].done, p[m].goal), 0) : 0;
   return (
-    <Card>
-      <CardHead to="/alimentacao" title="Alimentação" done={done} total={MEALS.length} />
-      <div className="mt-3 grid grid-cols-2 gap-1.5">
+    <Card className="pb-2">
+      <CardHead
+        to="/alimentacao"
+        title="Alimentação"
+        done={done}
+        total={MEALS.length}
+        note={goal > 0 ? `semana ${reached}/${goal}` : undefined}
+      />
+      <div className="mt-1.5 grid grid-cols-4">
         {MEALS.map((m) => (
           <MealButton key={m} date={today} meal={m} log={index.get(`${today}|${m}`)} />
         ))}
       </div>
-      {goal > 0 ? (
-        <p className="mt-2.5 text-xs text-muted-foreground">
-          Meta da semana: <span className="font-semibold text-primary">{reached}</span> de {goal}{" "}
-          refeições corretas
-        </p>
-      ) : null}
     </Card>
   );
 }
+
+const SHORT: Record<MealKey, string> = {
+  breakfast: "Manhã",
+  lunch: "Almoço",
+  snack: "Tarde",
+  dinner: "Jantar",
+};
+// Além da cor, cada situação tem um símbolo.
+const MARK: Record<MealStatus, LucideIcon> = { correct: Check, free: Utensils, off: X };
 
 /** Um toque abre a pergunta; o segundo salva e fecha. */
 function MealButton({
@@ -104,6 +119,7 @@ function MealButton({
   const [open, setOpen] = useState(false);
   const act = useSetMeal();
   const status = log?.status ?? null;
+  const Mark = status ? MARK[status] : Plus;
   const pick = (st: MealStatus | null) => {
     setOpen(false);
     if (st !== status) act.mutate({ date, meal, status: st, note: log?.note ?? null });
@@ -113,22 +129,25 @@ function MealButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl bg-secondary px-2.5 text-left"
+        aria-label={`${MEAL_LABELS[meal]}: ${status ? MEAL_STATUS_LABELS[status] : "marcar"}`}
+        className="flex min-w-0 flex-col items-center gap-1 py-1.5"
       >
-        {status ? (
-          <ToneDot key={status} tone={MEAL_STATUS_TONE[status]} className="animate-pop" />
-        ) : (
-          <span
-            aria-hidden
-            className="size-3 shrink-0 rounded-full ring-1 ring-subtle ring-inset"
+        <span
+          key={status ?? "none"}
+          aria-hidden
+          className={cn(
+            "flex size-9 items-center justify-center rounded-full",
+            status
+              ? cn(TONE_CLS[MEAL_STATUS_TONE[status]], "animate-pop")
+              : "ring-[1.5px] ring-subtle ring-inset",
+          )}
+        >
+          <Mark
+            className={status ? "size-[18px]" : "size-4 text-subtle"}
+            strokeWidth={status ? 2.75 : 2}
           />
-        )}
-        <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold">{MEAL_LABELS[meal]}</span>
-          <span className="block truncate text-xs text-muted-foreground">
-            {status ? MEAL_STATUS_SHORT[status] : "Marcar"}
-          </span>
         </span>
+        <span className="text-xs font-medium">{SHORT[meal]}</span>
       </button>
       <FormDialog
         open={open}

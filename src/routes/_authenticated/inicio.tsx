@@ -7,8 +7,7 @@ import { WorkoutCalendar } from "@/components/workout-calendar";
 import { MealToday, SupplementToday } from "@/components/quick-log";
 import { RunShoe } from "@/components/icons";
 import { TrainPicker } from "@/components/train-picker";
-import { ProgressBar } from "@/components/rotina";
-import { LevelHero } from "@/components/level";
+import { LevelHero, Ring } from "@/components/level";
 import { useAchievements, useCommitments, useGoals, useHistory, useProfile, useRuns, useWeights, useWorkouts } from "@/hooks/use-app-data";
 import { fmtPace, paceOf, weekKm } from "@/lib/runs";
 import {
@@ -35,26 +34,21 @@ export const Route = createFileRoute("/_authenticated/inicio")({
 function Tile({
   icon: Icon,
   title,
-  done = false,
-  percent,
   foot,
   children,
 }: {
   icon: LucideIcon;
   title: string;
-  done?: boolean;
-  percent?: number | undefined;
   foot: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <Card className={cn("flex h-full flex-col p-3.5", done && "bg-primary-soft ring-1 ring-primary ring-inset")}>
+    <Card className="flex h-full flex-col p-3.5">
       <p className="flex items-center justify-between gap-2">
-        <span className={cn("card-title truncate", done && "text-primary")}>{title}</span>
+        <span className="card-title truncate">{title}</span>
         <Icon className="size-[18px] shrink-0 text-primary" strokeWidth={1.75} />
       </p>
       <div className="mt-1.5">{children}</div>
-      {percent !== undefined ? <ProgressBar percent={percent} label={`Meta da semana: ${title}`} className="mt-2 h-1.5" /> : null}
       <div className="mt-auto pt-2 text-xs leading-snug text-muted-foreground">{foot}</div>
     </Card>
   );
@@ -68,31 +62,76 @@ function Big({ children, unit }: { children: React.ReactNode; unit: string }) {
   );
 }
 
+/** Meta da semana em círculo: o feito no meio, o que falta ao lado. */
+function GoalTile({
+  icon: Icon,
+  title,
+  percent,
+  highlight,
+  value,
+  unit,
+  lines,
+}: {
+  icon: LucideIcon;
+  title: string;
+  percent: number;
+  /** Primeira linha em verde. */
+  highlight: boolean;
+  value: React.ReactNode;
+  unit?: string;
+  lines: string[];
+}) {
+  return (
+    <Card className="flex h-full items-center gap-2.5 p-3">
+      <Ring percent={percent} className="size-14">
+        <p className="text-base font-extrabold tabular-nums">{value}</p>
+        {unit ? <p className="mt-0.5 text-[10px] text-muted-foreground">{unit}</p> : null}
+      </Ring>
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center justify-between gap-1">
+          <span className="text-sm font-semibold">{title}</span>
+          <Icon className="hidden size-4 shrink-0 text-primary min-[380px]:block" strokeWidth={1.75} />
+        </p>
+        {lines.map((l, i) => (
+          <p
+            key={l}
+            className={cn("mt-0.5 text-xs leading-tight tracking-tight", highlight && i === 0 ? "font-semibold text-primary" : "text-muted-foreground")}
+          >
+            {l}
+          </p>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 function RunWeek() {
   const runs = useRuns();
   const profile = useProfile();
   const w = weekKm(runs, profile.run_goals, todayStr());
   const n = (x: number) => fmtNum(x, x >= 10 ? 1 : 2);
-  const pace = w.km ? fmtPace(paceOf(w.seconds, w.km)) : "";
-  const foot = !w.goal
-    ? pace
-      ? `Pace ${pace} na semana`
-      : "Sem meta de km"
-    : [w.reached ? "Meta batida!" : `Faltam ${n(w.goal - w.km)} km`, pace && `${pace}/km`].filter(Boolean).join(" • ");
-  return (
+  const tile = (
+    <GoalTile
+      icon={RunShoe}
+      title="Corrida"
+      percent={w.percent}
+      highlight={w.reached || !w.goal}
+      value={n(w.km)}
+      unit={w.goal ? `de ${n(w.goal)}` : "km"}
+      lines={[
+        !w.goal ? "Definir meta" : w.reached ? "Meta batida!" : `Faltam ${n(w.goal - w.km)} km`,
+        ...(w.km ? [`${fmtPace(paceOf(w.seconds, w.km))} /km`] : []),
+      ]}
+    />
+  );
+  // Sem meta, o toque leva direto ao campo da meta de km.
+  return w.goal ? (
     <Link to="/corrida" className="block">
-      <Tile
-        icon={RunShoe}
-        title="Corrida"
-        done={w.reached}
-        percent={w.goal ? w.percent : undefined}
-        foot={foot}
-      >
-        <Big unit="km">
-          <span className="text-primary">{n(w.km)}</span>
-          {w.goal ? ` / ${n(w.goal)}` : ""}
-        </Big>
-      </Tile>
+      {tile}
+    </Link>
+  ) : (
+    <Link to="/perfil" hash="meta-km" className="block">
+      {tile}
     </Link>
   );
 }
@@ -188,28 +227,28 @@ function Inicio() {
         <TrainPicker />
       </div>
 
+      <div className="grid grid-cols-2 gap-2.5">
+        <Link to="/historico" className="block">
+          <GoalTile
+            icon={Dumbbell}
+            title="Treinos"
+            percent={goal.percent}
+            highlight={goal.reached}
+            value={goal.done}
+            unit={`de ${goal.goal}`}
+            lines={[
+              goal.reached ? "Meta batida!" : `${goal.remaining === 1 ? "Falta" : "Faltam"} ${goal.remaining}`,
+              "na semana",
+            ]}
+          />
+        </Link>
+        <RunWeek />
+      </div>
+
       <MealToday />
       <SupplementToday />
 
       <div className="grid grid-cols-2 gap-2.5">
-        <Link to="/historico" className="block">
-          <Tile
-            icon={Dumbbell}
-            title="Treinos"
-            done={goal.reached}
-            percent={goal.percent}
-            foot={
-              goal.reached
-                ? "Meta batida!"
-                : goal.remaining === 1 ? "Falta 1 na semana" : `Faltam ${goal.remaining} na semana`
-            }
-          >
-            <Big unit="">
-              <span className="text-primary">{goal.done}</span> / {goal.goal}
-            </Big>
-          </Tile>
-        </Link>
-        <RunWeek />
         <Link to="/peso" className="block">
           <Tile
             icon={Scale}

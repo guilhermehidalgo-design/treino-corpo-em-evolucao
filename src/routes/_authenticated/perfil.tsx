@@ -142,6 +142,7 @@ function Perfil() {
           Quantos treinos você quer fazer por semana, de segunda a domingo. Mudar a meta vale a partir desta semana.
         </p>
         <Field
+          id="meta-km"
           label="Meta semanal de corrida (km)"
           inputMode="decimal"
           placeholder="Sem meta"
