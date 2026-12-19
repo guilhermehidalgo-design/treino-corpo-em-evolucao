@@ -20,6 +20,9 @@ import {
   goalsFulfilment,
   MEAL_LABELS,
   MEAL_STATUS_LABELS,
+  MEAL_STATUS_SHORT,
+  MEAL_STATUS_TONE,
+  MEAL_STATUSES,
   mealDayTone,
   mealGoalProgress,
   mealGoalsForWeek,
@@ -80,14 +83,6 @@ const MEAL_LEGEND: { tone: Tone; label: string }[] = [
   { tone: "bad", label: "Fora do planejado" },
   { tone: "none", label: "Sem registro" },
 ];
-
-const STATUS_TONE: Record<MealStatus, Tone> = { correct: "good", free: "warn", off: "bad" };
-const STATUS_ORDER: MealStatus[] = ["correct", "free", "off"];
-const STATUS_SHORT: Record<MealStatus, string> = {
-  correct: "Correta",
-  free: "Livre",
-  off: "Fora do plano",
-};
 
 type SetSearch = (patch: Partial<{ [K in keyof Search]: Search[K] | undefined }>) => void;
 
@@ -175,31 +170,24 @@ function DayView({ search, set }: { search: Search; set: SetSearch }) {
 }
 
 function MealCard({ date, meal, log }: { date: string; meal: MealKey; log: MealLog | undefined }) {
-  const saved = log?.note ?? "";
-  const [note, setNote] = useState(saved);
-  const [noteOpen, setNoteOpen] = useState(!!saved);
   const act = useAction(setMeal, ["meals"]);
   // Mostra a escolha na hora; se a gravação falhar, volta ao que está salvo.
   const status = act.isPending && act.variables ? act.variables.status : (log?.status ?? null);
 
   const pick = (st: MealStatus) =>
-    act.mutate({ date, meal, status: status === st ? null : st, note: saved || null });
-  const saveNote = () => {
-    const n = note.trim();
-    if (n !== saved) act.mutate({ date, meal, status, note: n || null });
-  };
+    act.mutate({ date, meal, status: status === st ? null : st, note: log?.note ?? null });
 
   return (
     <Card className="p-4">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <p className="text-lg font-semibold">{MEAL_LABELS[meal]}</p>
         <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          {status ? <ToneDot key={status} tone={STATUS_TONE[status]} className="animate-pop" /> : null}
+          {status ? <ToneDot key={status} tone={MEAL_STATUS_TONE[status]} className="animate-pop" /> : null}
           {status ? MEAL_STATUS_LABELS[status] : "Pendente"}
         </span>
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2">
-        {STATUS_ORDER.map((st) => (
+        {MEAL_STATUSES.map((st) => (
           <button
             key={st}
             type="button"
@@ -208,34 +196,13 @@ function MealCard({ date, meal, log }: { date: string; meal: MealKey; log: MealL
             onClick={() => pick(st)}
             className={cn(
               "min-h-12 rounded-xl px-1 text-sm font-semibold transition duration-200",
-              status === st ? TONE_CLS[STATUS_TONE[st]] : "bg-secondary text-muted-foreground",
+              status === st ? TONE_CLS[MEAL_STATUS_TONE[st]] : "bg-secondary text-muted-foreground",
             )}
           >
-            {STATUS_SHORT[st]}
+            {MEAL_STATUS_SHORT[st]}
           </button>
         ))}
       </div>
-      {noteOpen ? (
-        <textarea
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          onBlur={saveNote}
-          autoFocus={!saved}
-          maxLength={280}
-          rows={2}
-          placeholder="Observação (opcional)"
-          aria-label={`Observação do ${MEAL_LABELS[meal].toLowerCase()}`}
-          className="mt-3 w-full rounded-xl bg-secondary px-4 py-3 text-base text-foreground outline-hidden placeholder:text-muted-foreground/50 focus-visible:ring-2 focus-visible:ring-primary"
-        />
-      ) : (
-        <button
-          type="button"
-          className="mt-3 text-sm font-semibold text-primary"
-          onClick={() => setNoteOpen(true)}
-        >
-          + Adicionar observação
-        </button>
-      )}
     </Card>
   );
 }
@@ -283,13 +250,10 @@ function CalendarView({ search, set }: { search: Search; set: SetSearch }) {
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
                   <span>{MEAL_LABELS[m]}</span>
                   <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                    {l?.status ? <ToneDot tone={STATUS_TONE[l.status]} /> : null}
+                    {l?.status ? <ToneDot tone={MEAL_STATUS_TONE[l.status]} /> : null}
                     {l?.status ? MEAL_STATUS_LABELS[l.status] : day > today ? "—" : "Pendente"}
                   </span>
                 </div>
-                {l?.note ? (
-                  <p className="mt-1 text-sm break-words text-subtle">“{l.note}”</p>
-                ) : null}
               </li>
             );
           })}
@@ -547,10 +511,10 @@ function StatsView({ search, set }: { search: Search; set: SetSearch }) {
                 </div>
                 <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-secondary">
                   {total > 0
-                    ? STATUS_ORDER.map((st) => (
+                    ? MEAL_STATUSES.map((st) => (
                         <div
                           key={st}
-                          className={TONE_CLS[STATUS_TONE[st]]}
+                          className={TONE_CLS[MEAL_STATUS_TONE[st]]}
                           style={{ width: `${(c[st] / total) * 100}%` }}
                         />
                       ))
@@ -561,9 +525,9 @@ function StatsView({ search, set }: { search: Search; set: SetSearch }) {
           })}
         </ul>
         <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
-          {STATUS_ORDER.map((st) => (
+          {MEAL_STATUSES.map((st) => (
             <li key={st} className="flex items-center gap-1.5">
-              <ToneDot tone={STATUS_TONE[st]} />
+              <ToneDot tone={MEAL_STATUS_TONE[st]} />
               {MEAL_STATUS_LABELS[st]}
             </li>
           ))}

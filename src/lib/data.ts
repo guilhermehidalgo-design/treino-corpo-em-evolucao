@@ -581,6 +581,12 @@ export async function setDose(v: { supplementId: string; date: string; status: "
 
 // ---------- Alimentação ----------
 
+/** Marca vários suplementos como tomados de uma vez (grava tudo ou nada). */
+export async function takeDoses(v: { supplementIds: string[]; date: string }): Promise<void> {
+  const confirmed_at = new Date().toISOString();
+  const rows = v.supplementIds.map((supplement_id) => ({ supplement_id, log_date: v.date, status: "taken", confirmed_at }));
+  fail((await supabase.from("supplement_logs").upsert(rows, { onConflict: "supplement_id,log_date" })).error);
+}
 export async function setMeal(v: { date: string; meal: MealKey; status: MealStatus | null; note: string | null }): Promise<void> {
   if (!v.status && !v.note) {
     fail((await supabase.from("meal_logs").delete().eq("log_date", v.date).eq("meal", v.meal)).error);

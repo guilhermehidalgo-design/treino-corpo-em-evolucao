@@ -400,6 +400,13 @@ export const MEAL_STATUS_LABELS: Record<MealStatus, string> = {
   free: "Refeição livre",
   off: "Fora do planejado",
 };
+export const MEAL_STATUSES: MealStatus[] = ["correct", "free", "off"];
+export const MEAL_STATUS_SHORT: Record<MealStatus, string> = {
+  correct: "Correta",
+  free: "Livre",
+  off: "Fora do plano",
+};
+export const MEAL_STATUS_TONE: Record<MealStatus, Tone> = { correct: "good", free: "warn", off: "bad" };
 export interface MealLog {
   log_date: string;
   meal: MealKey;
