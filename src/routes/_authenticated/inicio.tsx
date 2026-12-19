@@ -23,7 +23,7 @@ import {
   weekStreaks,
 } from "@/lib/calc";
 import { groupByDate, sumTotals, workoutTotals } from "@/lib/derive";
-import { callName, addDaysStr, dayStr, fmtDayMonth, fmtKg, fmtNum, fmtShort, fmtSigned, fmtWeekdayLong, parseDay, todayStr } from "@/lib/format";
+import { callName, addDaysStr, dayStr, fmtDayMonth, fmtKg, fmtNum, fmtShort, fmtSigned, parseDay, todayStr } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 
@@ -225,10 +225,7 @@ function Inicio() {
           {period}
           {name ? `, ${name}` : ""}.
         </h1>
-        <p className="text-sm text-muted-foreground">
-          <span className="font-semibold text-foreground">Vamos evoluir?</span>{" "}
-          <span className="inline-block first-letter:uppercase">{fmtWeekdayLong(today)}</span>
-        </p>
+        <p className="text-sm text-muted-foreground">Vamos evoluir?</p>
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5">
