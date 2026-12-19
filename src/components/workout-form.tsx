@@ -107,7 +107,7 @@ export function WorkoutForm({
   return (
     <div className="pb-28">
       <PageHeader title={title} />
-      <h2 className="text-4xl font-extrabold tracking-tight">{main}</h2>
+      <h2 className="text-3xl font-extrabold tracking-tight">{main}</h2>
       {sub ? <p className="mt-1 text-lg text-muted-foreground">{sub}</p> : null}
       <label className="relative mt-2 inline-flex items-center gap-2 text-muted-foreground">
         {state.date ? fmtDayLong(state.date) : "Escolher data"}
@@ -122,7 +122,7 @@ export function WorkoutForm({
         />
       </label>
 
-      <div className="mt-6 space-y-4">
+      <div className="mt-4 space-y-3">
         {state.exercises.map((e, i) => (
           <ExerciseCard
             key={i}
@@ -135,7 +135,7 @@ export function WorkoutForm({
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-40 bg-linear-to-t from-background via-background to-transparent pt-6">
-        <div className="safe-bottom mx-auto max-w-md px-5">
+        <div className="safe-bottom mx-auto max-w-xl px-4">
           <button type="button" className={btnPrimary} disabled={save.isPending} onClick={submit}>
             {save.isPending ? "Salvando…" : workoutId ? "Salvar alterações" : "Finalizar treino"}
           </button>
@@ -223,7 +223,7 @@ function ExerciseCard({
       ) : (
         <>
           {exercise.sets.map((s, j) => (
-            <div key={j} className="mt-4 animate-page">
+            <div key={j} className="mt-4">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-semibold text-primary">Série {j + 1}</p>
                 <button

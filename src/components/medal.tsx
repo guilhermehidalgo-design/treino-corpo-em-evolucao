@@ -74,6 +74,7 @@ import {
 } from "lucide-react";
 import { useId } from "react";
 import type { Rarity } from "@/lib/achievements";
+import { RunShoe } from "./icons";
 import { cn } from "@/lib/utils";
 
 export const ICONS: Record<string, LucideIcon> = {
@@ -104,6 +105,7 @@ export const ICONS: Record<string, LucideIcon> = {
   Eye,
   Flame,
   FlaskConical,
+  RunShoe,
   Footprints,
   Gauge,
   Gem,

@@ -112,7 +112,7 @@ function SupplementForm({
   };
 
   return (
-    <form className="space-y-4" onSubmit={submit} noValidate>
+    <form className="space-y-3" onSubmit={submit} noValidate>
       <Field
         label="Nome"
         placeholder="Creatina"

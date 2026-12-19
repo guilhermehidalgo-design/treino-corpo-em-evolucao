@@ -123,7 +123,7 @@ function Perfil() {
         </Link>
       </div>
 
-      <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+      <form onSubmit={submit} className="mt-4 space-y-3" noValidate>
         <h2 className="label-caps">Editar dados</h2>
         <Field label="Nome completo" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoComplete="name" />
         <div className="grid grid-cols-2 gap-3">
@@ -156,7 +156,7 @@ function Perfil() {
         </button>
       </form>
 
-      <section id="compromissos" className="mt-8 scroll-mt-4">
+      <section id="compromissos" className="mt-6 scroll-mt-4">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
           <h2 className="label-caps">Meus compromissos</h2>
           <button
@@ -187,7 +187,7 @@ function Perfil() {
         onConfirm={() => removing && del.mutate(removing.id)}
       />
 
-      <button type="button" className={`${btnSecondary} mt-8`} onClick={() => void signOut()}>
+      <button type="button" className={`${btnSecondary} mt-6`} onClick={() => void signOut()}>
         <LogOut className="size-4" strokeWidth={1.75} />
         Sair da conta
       </button>

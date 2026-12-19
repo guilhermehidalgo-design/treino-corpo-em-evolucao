@@ -4,22 +4,22 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export const btnPrimary =
-  "flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-base font-bold uppercase tracking-wide text-primary-foreground transition active:scale-[0.99] disabled:opacity-50";
+  "flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-[0.9375rem] font-bold uppercase tracking-wide text-primary-foreground transition active:scale-[0.99] disabled:opacity-50";
 export const btnSecondary =
   "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-secondary px-4 text-sm font-semibold text-foreground transition active:scale-[0.99] disabled:opacity-50";
 export const fieldCls =
-  "h-14 w-full min-w-0 rounded-xl bg-secondary px-4 text-lg font-semibold text-foreground placeholder:font-normal placeholder:text-muted-foreground/50 outline-hidden transition-shadow duration-200 focus-visible:ring-2 focus-visible:ring-primary";
+  "h-12 w-full min-w-0 rounded-xl bg-secondary px-3.5 text-base font-semibold text-foreground placeholder:font-normal placeholder:text-muted-foreground/50 outline-hidden transition-shadow duration-200 focus-visible:ring-2 focus-visible:ring-primary";
 export const iconBtn =
   "flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition hover:text-foreground active:bg-secondary disabled:opacity-30";
 
 export function Card({ className, ...p }: ComponentProps<"div">) {
-  return <div className={cn("rounded-2xl bg-card p-5", className)} {...p} />;
+  return <div className={cn("rounded-2xl bg-card p-4", className)} {...p} />;
 }
 
 export function Field({ label, className, ...p }: ComponentProps<"input"> & { label: string }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-2 block text-sm text-muted-foreground">{label}</span>
+      <span className="mb-1.5 block text-sm text-muted-foreground">{label}</span>
       <input className={cn(fieldCls, className)} {...p} />
     </label>
   );
@@ -64,7 +64,7 @@ export function Chip({ active, className, ...p }: ComponentProps<"button"> & { a
 export function PageHeader({ title, back = true, right }: { title: string; back?: boolean; right?: ReactNode }) {
   const router = useRouter();
   return (
-    <header className="grid grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(2.75rem,1fr)] items-center pt-3 pb-4">
+    <header className="grid grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(2.75rem,1fr)] items-center pt-1.5 pb-3">
       {back ? (
         <button type="button" aria-label="Voltar" className={cn(iconBtn, "-ml-2")} onClick={() => router.history.back()}>
           <ArrowLeft className="size-5" strokeWidth={1.75} />
@@ -80,19 +80,19 @@ export function PageHeader({ title, back = true, right }: { title: string; back?
 
 export function EmptyState({ title, text, action }: { title: string; text: string; action?: ReactNode }) {
   return (
-    <Card className="flex flex-col items-center gap-2 py-10 text-center">
+    <Card className="flex flex-col items-center gap-2 py-7 text-center">
       <p className="text-lg font-semibold">{title}</p>
       <p className="max-w-xs text-sm text-muted-foreground">{text}</p>
-      {action ? <div className="mt-4 w-full">{action}</div> : null}
+      {action ? <div className="mt-3 w-full">{action}</div> : null}
     </Card>
   );
 }
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="min-w-0 rounded-xl bg-secondary/50 p-3.5">
+    <div className="min-w-0 rounded-xl bg-secondary/50 px-3 py-2.5">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 truncate text-xl font-bold">{value}</p>
+      <p className="mt-0.5 truncate text-lg font-bold">{value}</p>
       {sub ? <p className="mt-0.5 truncate text-xs text-muted-foreground">{sub}</p> : null}
     </div>
   );

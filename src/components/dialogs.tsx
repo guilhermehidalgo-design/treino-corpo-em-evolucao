@@ -15,7 +15,7 @@ import { saveCommitment, saveWeight, type Commitment, type WeightEntry } from "@
 import { fmtNum, parseDecimal, todayStr } from "@/lib/format";
 import { btnPrimary, Field } from "./mt";
 
-const sheet = "max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-sm overflow-y-auto rounded-2xl border-0 bg-card p-5";
+const sheet = "max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-sm overflow-y-auto rounded-2xl border-0 bg-card p-4";
 
 export function ConfirmDialog({
   open,
@@ -122,7 +122,7 @@ function NameForm({
   const [name, setName] = useState(initial);
   return (
     <form
-      className="space-y-4"
+      className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (name.trim()) onSubmit(name.trim());
@@ -185,7 +185,7 @@ function WeightForm({ entry, onDone }: { entry: WeightEntry | null; onDone: () =
     save.mutate(entry ? { id: entry.id, date, kg: n } : { date, kg: n });
   };
   return (
-    <form className="space-y-4" onSubmit={submit}>
+    <form className="space-y-3" onSubmit={submit}>
       <Field label="Data" type="date" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)} />
       <Field
         label="Peso (kg)"
@@ -244,7 +244,7 @@ function CommitmentForm({ entry, onDone }: { entry: Commitment | null; onDone: (
     });
   };
   return (
-    <form className="space-y-4" onSubmit={submit} noValidate>
+    <form className="space-y-3" onSubmit={submit} noValidate>
       <Field label="Nome do evento" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoFocus={!entry} />
       <div className="grid grid-cols-2 gap-3">
         <Field label="Distância (opcional)" placeholder="21 km" value={distance} onChange={(e) => setDistance(e.target.value)} maxLength={30} />

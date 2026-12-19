@@ -115,7 +115,7 @@ function Historico() {
         <WorkoutCalendar days={new Set(byDate.keys())} onDay={openDay} />
       </Card>
 
-      <div className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+      <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {search.dia ? (
           <Chip active onClick={() => set({ dia: undefined })}>
             Dia {fmtFull(search.dia)} <X className="ml-1 inline size-3.5" />
@@ -168,7 +168,7 @@ function Historico() {
         <Card className="mt-4 text-center text-muted-foreground">Nenhum treino corresponde a estes filtros.</Card>
       ) : (
         groups.map((g) => (
-          <section key={g.month} className="mt-6">
+          <section key={g.month} className="mt-4">
             <h2 className="label-caps mb-3">{fmtMonthYear(`${g.month}-01`)}</h2>
             <div className="space-y-2">
               {g.items.map((w) => {

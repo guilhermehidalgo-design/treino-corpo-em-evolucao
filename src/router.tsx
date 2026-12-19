@@ -12,6 +12,11 @@ export const getRouter = () => {
     scrollRestoration: true,
     // Lets Query own freshness; set caching defaults on the QueryClient, not the router.
     defaultPreloadStaleTime: 0,
+    // Começa a preparar a tela quando o dedo encosta, antes de soltar.
+    defaultPreload: "intent",
+    defaultPreloadDelay: 0,
+    // Trocar de ficha ou de treino monta a tela de novo, sem sobrar dado do anterior.
+    defaultRemountDeps: ({ params }) => params,
   });
 
   return router;

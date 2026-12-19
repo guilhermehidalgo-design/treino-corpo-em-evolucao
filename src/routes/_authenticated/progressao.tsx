@@ -89,7 +89,7 @@ function Progressao() {
         <>
           <button
             type="button"
-            className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-card p-5 text-left"
+            className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-card p-4 text-left"
             onClick={() => setPicker(true)}
           >
             <span className="min-w-0">
@@ -206,13 +206,13 @@ function ExerciseView({
   const diff = first && last ? last.m.maxLoad - first.m.maxLoad : 0;
 
   return (
-    <div className="mt-4 space-y-4">
+    <div className="mt-4 space-y-3">
       {stagnant ? (
         <p className="rounded-xl bg-secondary/60 px-4 py-3 text-sm text-muted-foreground">Sem progresso há 4 treinos</p>
       ) : null}
 
       <Card>
-        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {METRICS.map((m) => (
             <Chip key={m.id} active={m.id === metric.id} onClick={() => set({ metrica: m.id === "maxLoad" ? undefined : m.id })}>
               {m.label}
@@ -257,7 +257,7 @@ function ExerciseView({
           </p>
         )}
 
-        <div className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+        <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {PERIODS.map((p) => (
             <Chip key={p.label} active={search.periodo === p.id} onClick={() => set({ periodo: p.id })}>
               {p.label}

@@ -30,7 +30,7 @@ export function LevelHero({ a, compact }: { a: Achievements; compact?: boolean }
         <p className={cn("truncate text-muted-foreground", compact ? "text-xs" : "text-sm")}>
           {compact
             ? `${fmtNum(a.xp)}${l.next !== null ? ` / ${fmtNum(l.next)}` : ""} XP`
-            : `${fmtNum(a.xp)} XP${l.next !== null ? ` • faltam ${fmtNum(l.next - a.xp)} para o nível ${l.level + 1}` : " • nível máximo"}`}
+            : `${fmtNum(a.xp)} XP${l.next !== null ? ` • faltam ${fmtNum(l.next - a.xp)}` : " • nível máximo"}`}
         </p>
         {l.next !== null ? (
           <ProgressBar percent={l.percent} label="Progresso até o próximo nível" className={compact ? "mt-1.5 h-1.5" : "mt-2"} />

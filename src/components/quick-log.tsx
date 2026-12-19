@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronRight, X } from "lucide-react";
 import { useState } from "react";
-import { useAction, useMealData, useSupplementData } from "@/hooks/use-app-data";
+import { useMealData, useSetDose, useSetMeal, useSupplementData, useTakeDoses } from "@/hooks/use-app-data";
 import {
   dosesForDay,
   MEAL_LABELS,
@@ -18,7 +18,7 @@ import {
   type MealLog,
   type MealStatus,
 } from "@/lib/calc";
-import { setDose, setMeal, takeDoses, type Supplement } from "@/lib/data";
+import type { Supplement } from "@/lib/data";
 import { todayStr } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { FormDialog } from "./dialogs";
@@ -69,13 +69,13 @@ export function MealToday() {
   return (
     <Card>
       <CardHead to="/alimentacao" title="Alimentação de hoje" done={done} total={MEALS.length} />
-      <div className="mt-4 grid grid-cols-2 gap-2">
+      <div className="mt-3 grid grid-cols-2 gap-1.5">
         {MEALS.map((m) => (
           <MealButton key={m} date={today} meal={m} log={index.get(`${today}|${m}`)} />
         ))}
       </div>
       {goal > 0 ? (
-        <p className="mt-3 text-sm text-muted-foreground">
+        <p className="mt-2.5 text-xs text-muted-foreground">
           Meta da semana: <span className="font-semibold text-primary">{reached}</span> de {goal}{" "}
           refeições corretas
         </p>
@@ -95,9 +95,8 @@ function MealButton({
   log: MealLog | undefined;
 }) {
   const [open, setOpen] = useState(false);
-  const act = useAction(setMeal, ["meals"]);
-  // Mostra a escolha na hora; se a gravação falhar, volta ao que está salvo.
-  const status = act.isPending && act.variables ? act.variables.status : (log?.status ?? null);
+  const act = useSetMeal();
+  const status = log?.status ?? null;
   const pick = (st: MealStatus | null) => {
     setOpen(false);
     if (st !== status) act.mutate({ date, meal, status: st, note: log?.note ?? null });
@@ -106,9 +105,8 @@ function MealButton({
     <>
       <button
         type="button"
-        disabled={act.isPending}
         onClick={() => setOpen(true)}
-        className="flex min-h-14 min-w-0 items-center gap-2.5 rounded-xl bg-secondary px-3 text-left"
+        className="flex min-h-12 min-w-0 items-center gap-2.5 rounded-xl bg-secondary px-3 text-left"
       >
         {status ? (
           <ToneDot key={status} tone={MEAL_STATUS_TONE[status]} className="animate-pop" />
@@ -139,7 +137,7 @@ function MealButton({
               aria-pressed={status === st}
               onClick={() => pick(st)}
               className={cn(
-                "flex min-h-14 items-center gap-3 rounded-xl px-4 text-left font-semibold",
+                "flex min-h-12 items-center gap-3 rounded-xl px-4 text-left font-semibold",
                 status === st ? TONE_CLS[MEAL_STATUS_TONE[st]] : "bg-secondary",
               )}
             >
@@ -168,7 +166,7 @@ function MealButton({
 
 export function SupplementToday() {
   const { supplements, versions, index } = useSupplementData();
-  const all = useAction(takeDoses, ["doses"]);
+  const all = useTakeDoses();
   const today = todayStr();
   const doses = dosesForDay(supplements, versions, index, today, today);
   const s = summarizeDoses(doses);
@@ -183,20 +181,19 @@ export function SupplementToday() {
             : "Cadastre seus suplementos para marcar por aqui."}
         </p>
       ) : (
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-1.5">
           {doses.map((d) => (
-            <DoseButton key={d.supplement.id} dose={d} date={today} saving={all.isPending} />
+            <DoseButton key={d.supplement.id} dose={d} date={today} />
           ))}
         </div>
       )}
       {pending.length > 1 ? (
         <button
           type="button"
-          disabled={all.isPending}
           onClick={() =>
             all.mutate({ supplementIds: pending.map((d) => d.supplement.id), date: today })
           }
-          className="mt-2 min-h-11 w-full rounded-xl bg-primary-soft text-sm font-semibold text-primary disabled:opacity-50"
+          className="mt-2 min-h-10 w-full rounded-xl bg-primary-soft text-sm font-semibold text-primary"
         >
           Tomei todos
         </button>
@@ -206,33 +203,19 @@ export function SupplementToday() {
 }
 
 /** Um toque marca como tomado; outro toque desfaz. */
-function DoseButton({
-  dose,
-  date,
-  saving,
-}: {
-  dose: Dose<Supplement>;
-  date: string;
-  saving: boolean;
-}) {
-  const act = useAction(setDose, ["doses"]);
-  const status =
-    act.isPending && act.variables
-      ? (act.variables.status ?? "pending")
-      : saving && dose.status === "pending"
-        ? "taken"
-        : dose.status;
+function DoseButton({ dose, date }: { dose: Dose<Supplement>; date: string }) {
+  const act = useSetDose();
+  const { status } = dose;
   const taken = status === "taken";
   return (
     <button
       type="button"
       aria-pressed={taken}
-      disabled={act.isPending || saving}
       onClick={() =>
         act.mutate({ supplementId: dose.supplement.id, date, status: taken ? null : "taken" })
       }
       className={cn(
-        "flex min-h-14 min-w-0 items-center gap-2.5 rounded-xl px-3 text-left transition-colors duration-200 last:odd:col-span-2",
+        "flex min-h-12 min-w-0 items-center gap-2.5 rounded-xl px-3 text-left last:odd:col-span-2",
         taken ? "bg-primary-soft" : "bg-secondary",
       )}
     >

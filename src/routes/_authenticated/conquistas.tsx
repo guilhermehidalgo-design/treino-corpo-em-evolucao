@@ -79,7 +79,7 @@ function Conquistas() {
   return (
     <div>
       <PageHeader title="Hall of Fame" />
-      <div className="-mx-5 mb-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {ABAS.map((t) => (
           <Chip
             key={t.label}
@@ -90,7 +90,7 @@ function Conquistas() {
           </Chip>
         ))}
       </div>
-      <div key={aba ?? "geral"} className="animate-page">
+      <div key={aba ?? "geral"}>
         {aba === "colecao" ? (
           <Collection a={a} onOpen={setOpen} />
         ) : aba === "niveis" ? (
@@ -139,7 +139,7 @@ function Overview({ a, onOpen }: { a: Achievements; onOpen: (m: MedalState) => v
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <Card>
         <LevelHero a={a} />
         <div className="mt-5 grid grid-cols-3 gap-2 text-center">
@@ -152,7 +152,7 @@ function Overview({ a, onOpen }: { a: Achievements; onOpen: (m: MedalState) => v
       <section>
         <h2 className="label-caps mb-2">Conquistas recentes</h2>
         {recent.length ? (
-          <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+          <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
             {recent.map((m) => (
               <button
                 key={m.def.id}
@@ -199,7 +199,7 @@ function Overview({ a, onOpen }: { a: Achievements; onOpen: (m: MedalState) => v
                 to="/conquistas"
                 search={{ aba: "colecao", filtro: c.id }}
                 replace
-                className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-5 py-3.5"
+                className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3.5"
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{c.label}</p>
@@ -271,7 +271,7 @@ function Collection({ a, onOpen }: { a: Achievements; onOpen: (m: MedalState) =>
   ];
   return (
     <div>
-      <div className="-mx-5 mb-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {chips.map((c) => (
           <Chip
             key={c.label}
@@ -346,7 +346,7 @@ function Levels({ a }: { a: Achievements }) {
   const reached = new Map(a.levelHistory.map((l) => [l.level, l.date]));
   const maxUnlocked = a.maxLevelDate !== null;
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <Card>
         <LevelHero a={a} />
       </Card>
@@ -360,12 +360,12 @@ function Levels({ a }: { a: Achievements }) {
             ["Novo recorde pessoal", XP.record],
             ["Meta semanal de treinos atingida", XP.weeklyGoal],
           ].map(([label, xp]) => (
-            <div key={label} className="flex items-center justify-between px-5 py-3">
+            <div key={label} className="flex items-center justify-between px-4 py-3">
               <span>{label}</span>
               <span className="font-semibold text-primary">+{xp} XP</span>
             </div>
           ))}
-          <div className="flex items-center justify-between px-5 py-3">
+          <div className="flex items-center justify-between px-4 py-3">
             <span>Cada medalha conquistada</span>
             <span className="font-semibold text-primary">+20 a 800 XP</span>
           </div>
@@ -464,7 +464,7 @@ function Journey({ a }: { a: Achievements }) {
 
   return (
     <div>
-      <div className="-mx-5 mb-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {TIPOS.map((t) => (
           <Chip
             key={t.label}
@@ -488,7 +488,7 @@ function Journey({ a }: { a: Achievements }) {
           text="Cada treino, recorde, meta e medalha vai aparecendo nesta linha do tempo."
         />
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {groups.map((g) => (
             <section key={g.month}>
               <h2 className="label-caps mb-2">{fmtMonthYear(`${g.month}-01`)}</h2>
@@ -575,7 +575,7 @@ function Records({ a }: { a: Achievements }) {
   const hasRunBest = RUN_DISTANCES.some((d) => runBest[d.id]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="grid grid-cols-3 gap-2 text-center">
         <Mini value={fmtNum(a.records.length + a.runPRs.length)} label="recordes" />
         <Mini value={fmtNum(thisMonth)} label="neste mês" />

@@ -137,7 +137,7 @@ function RunForm({ run, onDone }: { run: Run | null; onDone: () => void }) {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form onSubmit={submit} className="space-y-3" noValidate>
       <label className="block">
         <span className="mb-2 block text-sm text-muted-foreground">Título</span>
         <input
@@ -264,7 +264,7 @@ function RecordForm({
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form onSubmit={submit} className="space-y-3" noValidate>
       <TimeFields label="Tempo" value={time} onChange={setTime} />
       <label className="block">
         <span className="mb-2 block text-sm text-muted-foreground">Data (opcional)</span>

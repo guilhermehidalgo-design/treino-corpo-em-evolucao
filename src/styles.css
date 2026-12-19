@@ -147,14 +147,11 @@
 }
 
 /* ---------- Movimento ----------
- * Curta e com desaceleração natural: o toque responde na hora, as mudanças de estado se explicam
- * e nada faz a pessoa esperar. Com "reduzir movimento" ligado, fica só a troca de opacidade e cor.
+ * A tela nova aparece na hora, sem animação de entrada. Só o toque e a marcação têm uma resposta
+ * curtíssima, que nunca faz a pessoa esperar. Com "reduzir movimento" ligado, fica só a troca de opacidade e cor.
  */
-@utility animate-page {
-  animation: page-in 260ms var(--ease-out) backwards;
-}
 @utility animate-pop {
-  animation: pop 280ms var(--ease-out) backwards;
+  animation: pop 140ms var(--ease-out) backwards;
 }
 @utility animate-sheen {
   opacity: 0;
@@ -170,26 +167,11 @@
   inherits: false;
   initial-value: 0deg;
 }
-/* Anel de progresso (nível): preenche a partir do zero quando aparece. */
+/* Anel de progresso (nível). */
 @utility level-ring {
   background: conic-gradient(var(--primary) var(--ring), var(--secondary) 0deg);
-  transition: --ring 900ms var(--ease-out);
-  @starting-style {
-    --ring: 0deg;
-  }
 }
 
-@keyframes page-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-@keyframes bar-grow {
-  from {
-    transform: scaleY(0);
-  }
-}
 @keyframes pop {
   from {
     opacity: 0;
@@ -225,6 +207,7 @@
 
   html {
     -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation; /* sem a espera do toque duplo */
   }
   ::selection {
     background: var(--primary-soft);
@@ -242,27 +225,21 @@
   /* Toque: tudo que é clicável afunda um pouco e volta. */
   :where(a[href], button, [role="button"], summary) {
     transition:
-      transform 160ms var(--ease-out),
-      background-color 200ms var(--ease-out),
-      color 200ms var(--ease-out),
-      box-shadow 200ms var(--ease-out),
-      opacity 200ms var(--ease-out);
+      transform 120ms var(--ease-out),
+      background-color 100ms linear,
+      color 100ms linear;
   }
   :where(a[href], button:not(:disabled), [role="button"]):active {
     transform: scale(0.97);
-    transition-duration: 80ms;
+    transition-duration: 0ms;
   }
   /* Blocos grandes (cards inteiros clicáveis) afundam menos. */
   :where(a[href].block, a[href].rounded-2xl, button.rounded-2xl):active {
     transform: scale(0.985);
   }
 
-  /* Barras de progresso crescem a partir do zero quando aparecem. */
   [role="progressbar"] > div {
-    transition: width 600ms var(--ease-out);
-    @starting-style {
-      width: 0 !important;
-    }
+    transition: width 200ms var(--ease-out);
   }
 
   @media (prefers-reduced-motion: reduce) {

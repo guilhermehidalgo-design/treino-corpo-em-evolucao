@@ -87,7 +87,7 @@ function Corrida() {
     <div>
       <PageHeader title="Corrida" back={false} />
       <WeekCard runs={runs} />
-      <button type="button" className={cn(btnPrimary, "mt-4")} onClick={() => openRun(null)}>
+      <button type="button" className={cn(btnPrimary, "mt-3")} onClick={() => openRun(null)}>
         <Plus className="size-5" strokeWidth={2.5} />
         Registrar corrida
       </button>
@@ -95,7 +95,7 @@ function Corrida() {
       <div
         role="tablist"
         aria-label="Seções da corrida"
-        className="mt-6 mb-4 grid grid-cols-4 gap-1 rounded-xl bg-secondary/60 p-1"
+        className="mt-3 mb-3 grid grid-cols-4 gap-1 rounded-xl bg-secondary/60 p-1"
       >
         {ABAS.map((t) => (
           <button
@@ -114,7 +114,7 @@ function Corrida() {
         ))}
       </div>
 
-      <div key={search.aba ?? "atividades"} className="animate-page">
+      <div key={search.aba ?? "atividades"}>
         {search.aba === "calendario" ? (
           <RunCalendar
             runs={runs}
@@ -192,7 +192,7 @@ function WeekCard({ runs }: { runs: Run[] }) {
           </Link>
         )}
       </div>
-      <p className="mt-2 text-4xl font-extrabold tracking-tight tabular-nums">
+      <p className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums">
         {km(w.km)}
         <span className="ml-1.5 text-base font-medium text-muted-foreground">
           {w.goal ? `de ${km(w.goal)} km` : "km"}
@@ -204,7 +204,7 @@ function WeekCard({ runs }: { runs: Run[] }) {
         </div>
       ) : null}
 
-      <dl className="mt-4 grid grid-cols-3 gap-3">
+      <dl className="mt-3 grid grid-cols-3 gap-3">
         <InlineStat label="Corridas" value={String(w.runs)} />
         <InlineStat label="Tempo" value={w.seconds ? fmtHours(w.seconds) : "—"} />
         <InlineStat
@@ -215,8 +215,8 @@ function WeekCard({ runs }: { runs: Run[] }) {
       </dl>
 
       {weeks.some((x) => x.km) ? (
-        <div className="mt-5" aria-label="Km nas últimas 12 semanas">
-          <div className="relative flex h-16 items-end gap-1.5">
+        <div className="mt-4" aria-label="Km nas últimas 12 semanas">
+          <div className="relative flex h-12 items-end gap-1.5">
             {w.goal ? (
               <span
                 aria-hidden
@@ -229,13 +229,10 @@ function WeekCard({ runs }: { runs: Run[] }) {
                 key={x.monday}
                 title={`${km(x.km)} km`}
                 className={cn(
-                  "flex-1 origin-bottom rounded-t-[3px] animate-[bar-grow_420ms_var(--ease-out)_backwards]",
+                  "flex-1 rounded-t-[3px]",
                   i === weeks.length - 1 ? "bg-primary" : x.km ? "bg-primary/35" : "bg-secondary",
                 )}
-                style={{
-                  height: `${x.km ? Math.max(6, (x.km / max) * 100) : 4}%`,
-                  animationDelay: `${i * 18}ms`,
-                }}
+                style={{ height: `${x.km ? Math.max(6, (x.km / max) * 100) : 4}%` }}
               />
             ))}
           </div>
@@ -286,7 +283,7 @@ function RunCard({
     <button
       type="button"
       onClick={() => onOpen(run)}
-      className="block w-full rounded-2xl bg-card p-5 text-left transition-colors hover:bg-card/80"
+      className="block w-full rounded-2xl bg-card p-4 text-left transition-colors hover:bg-card/80"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -336,7 +333,7 @@ function Activities({
   }, [runs]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {groups.map((g) => {
         const t = totals(g.items);
         return (
@@ -392,7 +389,7 @@ function RunCalendar({
   const dayRuns = selected ? runs.filter((r) => r.date === selected) : [];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <Card>
         <div className="mb-2 flex items-center justify-between">
           <p className="font-semibold">{fmtMonthYear(from)}</p>
@@ -468,7 +465,7 @@ function RunCalendar({
       </Card>
 
       {dayRuns.length ? (
-        <div key={selected} className="animate-page space-y-3">
+        <div key={selected} className="space-y-3">
           {dayRuns.map((r) => (
             <RunCard key={r.id} run={r} onOpen={onOpen} pr={prOf(r)?.label} />
           ))}
@@ -542,9 +539,9 @@ function Progress({ runs }: { runs: Run[] }) {
   ] as const;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <Card className="p-0">
-        <div className="px-5 pt-5 pb-1">
+        <div className="px-4 pt-5 pb-1">
           <h2 className="card-title">Este mês</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Comparado com o mesmo período de {prevName}
@@ -552,7 +549,7 @@ function Progress({ runs }: { runs: Run[] }) {
         </div>
         <ul className="divide-y divide-border/60">
           {rows.map((r) => (
-            <li key={r.label} className="flex items-center justify-between gap-3 px-5 py-3.5">
+            <li key={r.label} className="flex items-center justify-between gap-3 px-4 py-3.5">
               <span className="text-sm text-muted-foreground">{r.label}</span>
               <span className="flex items-center gap-2.5">
                 <span className="font-bold tabular-nums">{r.cur}</span>
@@ -587,7 +584,7 @@ function Progress({ runs }: { runs: Run[] }) {
       </Card>
 
       <Card className="p-0">
-        <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 px-5 pt-4 pb-2 text-xs text-muted-foreground">
+        <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 px-4 pt-4 pb-2 text-xs text-muted-foreground">
           <span>Mês</span>
           <span className="w-14 text-right">Km</span>
           <span className="w-8 text-right">Corr.</span>
@@ -597,7 +594,7 @@ function Progress({ runs }: { runs: Run[] }) {
           {[...months].reverse().map((m) => (
             <li
               key={m.month}
-              className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 px-5 py-3 text-sm tabular-nums"
+              className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 px-4 py-3 text-sm tabular-nums"
             >
               <span className="capitalize">
                 {format(parseDay(`${m.month}-01`), "MMMM", { locale: ptBR })}
@@ -633,7 +630,7 @@ function Records({
                 <button
                   type="button"
                   onClick={() => onEdit(d.id)}
-                  className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 py-4 text-left"
+                  className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 text-left"
                 >
                   <span className="min-w-0">
                     <span className="block font-semibold">{d.label}</span>

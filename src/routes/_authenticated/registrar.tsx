@@ -118,7 +118,7 @@ function Registrar() {
                 key={t.id}
                 to="/registrar"
                 search={{ ficha: t.id }}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-card p-5 active:bg-secondary"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-card p-4 active:bg-secondary"
               >
                 <div className="min-w-0">
                   <p className="truncate text-xl font-bold">{main}</p>

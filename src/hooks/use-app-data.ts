@@ -1,8 +1,8 @@
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery, type QueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { computeAchievements } from "@/lib/achievements";
-import { indexDoses, type MealLog } from "@/lib/calc";
+import { indexDoses, type DoseLog, type MealLog } from "@/lib/calc";
 import {
   commitmentsQuery,
   dosesQuery,
@@ -13,7 +13,10 @@ import {
   profileQuery,
   runsQuery,
   schedulesQuery,
+  setDose,
+  setMeal,
   supplementsQuery,
+  takeDoses,
   templatesQuery,
   weightsQuery,
   workoutsQuery,
@@ -117,19 +120,64 @@ type Key =
 export function useAction<T, R = unknown>(
   fn: (v: T) => Promise<R>,
   keys: Key[],
-  opts: { success?: string; onDone?: (r: R) => void } = {},
+  opts: { success?: string; onDone?: (r: R) => void; optimistic?: (qc: QueryClient, v: T) => void } = {},
 ) {
   const qc = useQueryClient();
+  const { optimistic } = opts;
   return useMutation({
     mutationFn: fn,
+    mutationKey: keys,
+    // Com resposta imediata, os toques seguidos gravam em fila, na ordem em que foram dados.
+    ...(optimistic
+      ? {
+          scope: { id: keys.join() },
+          onMutate: async (v: T) => {
+            await Promise.all(keys.map((k) => qc.cancelQueries({ queryKey: [k] })));
+            optimistic(qc, v);
+          },
+        }
+      : {}),
     onSuccess: async (r) => {
-      await Promise.all(keys.map((k) => qc.invalidateQueries({ queryKey: [k] })));
+      // Se ainda há toques na fila, só o último relê do banco (senão a tela piscaria com o valor antigo).
+      if (!optimistic || qc.isMutating({ mutationKey: keys }) <= 1)
+        await Promise.all(keys.map((k) => qc.invalidateQueries({ queryKey: [k] })));
       if (opts.success) toast.success(opts.success);
       opts.onDone?.(r);
     },
     onError: (e) => {
       console.error(e);
+      if (optimistic) for (const k of keys) void qc.invalidateQueries({ queryKey: [k] });
       toast.error("Não foi possível salvar. Verifique a conexão e tente de novo.");
     },
   });
 }
+
+type DoseStatus = DoseLog["status"] | null;
+function patchDoses(qc: QueryClient, ids: string[], date: string, status: DoseStatus) {
+  qc.setQueryData(dosesQuery.queryKey, (old) => {
+    if (!old) return old;
+    const rest = old.filter((l) => l.log_date !== date || !ids.includes(l.supplement_id));
+    if (!status) return rest;
+    const confirmed_at = new Date().toISOString();
+    return [...ids.map((supplement_id) => ({ supplement_id, log_date: date, status, confirmed_at })), ...rest];
+  });
+}
+
+/** Marca um suplemento; a tela muda na hora e a gravação segue por trás. */
+export const useSetDose = () =>
+  useAction(setDose, ["doses"], { optimistic: (qc, v) => patchDoses(qc, [v.supplementId], v.date, v.status) });
+
+/** Marca vários suplementos como tomados de uma vez, com resposta imediata. */
+export const useTakeDoses = () =>
+  useAction(takeDoses, ["doses"], { optimistic: (qc, v) => patchDoses(qc, v.supplementIds, v.date, "taken") });
+
+/** Marca uma refeição; a tela muda na hora e a gravação segue por trás. */
+export const useSetMeal = () =>
+  useAction(setMeal, ["meals"], {
+    optimistic: (qc, v) =>
+      qc.setQueryData(mealsQuery.queryKey, (old) => {
+        if (!old) return old;
+        const rest = old.filter((l) => l.log_date !== v.date || l.meal !== v.meal);
+        return v.status || v.note ? [{ log_date: v.date, meal: v.meal, status: v.status, note: v.note }, ...rest] : rest;
+      }),
+  });

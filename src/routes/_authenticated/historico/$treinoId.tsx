@@ -150,7 +150,7 @@ function Treino() {
       </div>
 
       {resumo ? (
-        <Link to="/inicio" className={`${btnPrimary} mt-6`}>
+        <Link to="/inicio" className={`${btnPrimary} mt-4`}>
           Concluir
         </Link>
       ) : null}

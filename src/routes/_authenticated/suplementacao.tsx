@@ -16,7 +16,7 @@ import {
 import { MiniStat, MonthNav, monthShort, ProgressBar } from "@/components/rotina";
 import { scheduleStart, SupplementDialog, weekdaysLabel } from "@/components/supplement-dialog";
 import { ToneCalendar, ToneDot } from "@/components/tone-calendar";
-import { useAction, useSupplementData } from "@/hooks/use-app-data";
+import { useAction, useSetDose, useSupplementData } from "@/hooks/use-app-data";
 import {
   addDays,
   adherence,
@@ -32,7 +32,7 @@ import {
   type Dose,
   type Tone,
 } from "@/lib/calc";
-import { deleteSupplement, saveSchedule, setDose, type Supplement } from "@/lib/data";
+import { deleteSupplement, saveSchedule, type Supplement } from "@/lib/data";
 import {
   fmtFull,
   fmtNum,
@@ -99,7 +99,7 @@ function Suplementacao() {
     <div>
       <PageHeader title="Nutrição" back={false} />
       <NutritionSwitch current="/suplementacao" />
-      <div className="-mx-5 mb-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {TABS.map((t) => (
           <Chip
             key={t.label}
@@ -110,7 +110,7 @@ function Suplementacao() {
           </Chip>
         ))}
       </div>
-      <div key={search.aba ?? "hoje"} className="animate-page">
+      <div key={search.aba ?? "hoje"}>
         {search.aba === "calendario" ? (
           <CalendarView search={search} set={set} />
         ) : search.aba === "historico" ? (
@@ -144,7 +144,7 @@ function TodayView() {
   const mine = supplements.filter((s) => !s.deleted_on);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <section>
         <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
           <h2 className="label-caps">Doses de hoje</h2>
@@ -156,7 +156,7 @@ function TodayView() {
           ) : null}
         </div>
         {sum.total > 0 && sum.taken === sum.total ? (
-          <Card className="mb-3 animate-page bg-primary-soft ring-1 ring-primary">
+          <Card className="mb-3 bg-primary-soft ring-1 ring-primary">
             <p className="card-title text-primary">Rotina concluída!</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Todos os suplementos programados para hoje foram registrados.
@@ -306,33 +306,23 @@ function TodayView() {
 
 /** Uma dose de um dia: marcar como tomada, registrar que não tomou ou corrigir. */
 function DoseRow({ dose, date, today }: { dose: Dose<Supplement>; date: string; today: string }) {
-  const act = useAction(setDose, ["doses"]);
+  const act = useSetDose();
   const s = dose.supplement;
   const mark = (status: "taken" | "missed" | null) =>
     act.mutate({ supplementId: s.id, date, status });
   const future = date > today;
-  const busy = act.isPending;
-  // Mostra o novo estado na hora; se a gravação falhar, volta ao que está salvo.
-  const pending = busy && act.variables ? act.variables.status : undefined;
-  if (pending !== undefined)
-    dose = {
-      ...dose,
-      status: pending ?? (date < today ? "missed" : "pending"),
-      recorded: pending !== null,
-      confirmedAt: pending ? new Date().toISOString() : null,
-    };
 
   return (
     <li
       className={cn(
-        "rounded-2xl bg-card p-4 ring-1 ring-transparent transition-shadow duration-300",
+        "rounded-2xl bg-card p-4 ring-1 ring-transparent transition-shadow duration-100",
         dose.status === "taken" && "ring-primary/40",
       )}
     >
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
         <span
           className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-300",
+            "flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-100",
             dose.status === "taken"
               ? "bg-primary text-primary-foreground"
               : dose.status === "missed"
@@ -368,7 +358,6 @@ function DoseRow({ dose, date, today }: { dose: Dose<Supplement>; date: string; 
         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
           <button
             type="button"
-            disabled={busy}
             onClick={() => mark("taken")}
             className="min-h-12 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
           >
@@ -376,7 +365,6 @@ function DoseRow({ dose, date, today }: { dose: Dose<Supplement>; date: string; 
           </button>
           <button
             type="button"
-            disabled={busy}
             onClick={() => mark("missed")}
             className="min-h-12 rounded-xl bg-secondary px-4 text-sm font-semibold disabled:opacity-50"
           >
@@ -388,7 +376,6 @@ function DoseRow({ dose, date, today }: { dose: Dose<Supplement>; date: string; 
           {dose.status !== "taken" ? (
             <button
               type="button"
-              disabled={busy}
               onClick={() => mark("taken")}
               className="min-h-10 rounded-full bg-primary-soft px-4 text-sm font-semibold text-primary disabled:opacity-50"
             >
@@ -398,7 +385,6 @@ function DoseRow({ dose, date, today }: { dose: Dose<Supplement>; date: string; 
           {dose.status === "taken" && date < today ? (
             <button
               type="button"
-              disabled={busy}
               onClick={() => mark("missed")}
               className="min-h-10 rounded-full bg-secondary px-4 text-sm font-semibold disabled:opacity-50"
             >
@@ -408,7 +394,6 @@ function DoseRow({ dose, date, today }: { dose: Dose<Supplement>; date: string; 
           {dose.recorded && date === today ? (
             <button
               type="button"
-              disabled={busy}
               onClick={() => mark(null)}
               className="min-h-10 rounded-full bg-secondary px-4 text-sm font-semibold disabled:opacity-50"
             >
@@ -432,7 +417,7 @@ function CalendarView({ search, set }: { search: Search; set: SetSearch }) {
   const sum = summarizeDoses(doses);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <Card>
         <ToneCalendar
           month={month}
@@ -489,10 +474,10 @@ function HistoryView({ search, set }: { search: Search; set: SetSearch }) {
   const adh = adherence(list, versions, index, from, to, today);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <MonthNav month={month} onMonth={(mes) => set({ mes })} />
       {supplements.length > 0 ? (
-        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           <Chip active={!selected} onClick={() => set({ item: undefined })}>
             Rotina geral
           </Chip>
@@ -620,7 +605,7 @@ function PerformanceView() {
         : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <AdherenceCard
         title="Desempenho semanal"
         a={d.week}
@@ -696,7 +681,7 @@ function AdherenceCard({
         </p>
       ) : (
         <>
-          <p className="mt-2 text-4xl font-bold">
+          <p className="mt-2 text-3xl font-bold">
             <span className="text-primary">{fmtNum(a.percent, 1)}%</span>{" "}
             <span className="text-base font-medium text-muted-foreground">
               de adesão

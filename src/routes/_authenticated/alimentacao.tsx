@@ -14,7 +14,7 @@ import {
 } from "@/components/mt";
 import { MiniStat, MonthNav, ProgressBar } from "@/components/rotina";
 import { TONE_CLS, ToneCalendar, ToneDot } from "@/components/tone-calendar";
-import { useAction, useMealData } from "@/hooks/use-app-data";
+import { useAction, useMealData, useSetMeal } from "@/hooks/use-app-data";
 import {
   addDays,
   goalsFulfilment,
@@ -38,7 +38,7 @@ import {
   type MealStatus,
   type Tone,
 } from "@/lib/calc";
-import { saveMealGoals, setMeal } from "@/lib/data";
+import { saveMealGoals } from "@/lib/data";
 import { fmtNum, fmtShort, fmtSigned, fmtWeekdayShort, todayStr } from "@/lib/format";
 import { clean, isDay, pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
@@ -96,7 +96,7 @@ function Alimentacao() {
     <div>
       <PageHeader title="Nutrição" back={false} />
       <NutritionSwitch current="/alimentacao" />
-      <div className="-mx-5 mb-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {TABS.map((t) => (
           <Chip
             key={t.label}
@@ -107,7 +107,7 @@ function Alimentacao() {
           </Chip>
         ))}
       </div>
-      <div key={search.aba ?? "registro"} className="animate-page">
+      <div key={search.aba ?? "registro"}>
         {search.aba === "calendario" ? (
           <CalendarView search={search} set={set} />
         ) : search.aba === "metas" ? (
@@ -159,43 +159,34 @@ function DayView({ search, set }: { search: Search; set: SetSearch }) {
           <ChevronRight className="size-5" strokeWidth={1.75} />
         </button>
       </div>
-      {MEALS.map((m) => (
-        <MealCard key={`${day}-${m}`} date={day} meal={m} log={index.get(`${day}|${m}`)} />
-      ))}
-      <p className="px-1 text-xs text-subtle">
-        Tudo é salvo na hora. Toque de novo na opção marcada para voltar a pendente.
-      </p>
+      <Card className="divide-y divide-border px-4 py-0">
+        {MEALS.map((m) => (
+          <MealRow key={`${day}-${m}`} date={day} meal={m} log={index.get(`${day}|${m}`)} />
+        ))}
+      </Card>
+      <p className="px-1 text-xs text-subtle">Toque de novo na opção marcada para desmarcar.</p>
     </div>
   );
 }
 
-function MealCard({ date, meal, log }: { date: string; meal: MealKey; log: MealLog | undefined }) {
-  const act = useAction(setMeal, ["meals"]);
-  // Mostra a escolha na hora; se a gravação falhar, volta ao que está salvo.
-  const status = act.isPending && act.variables ? act.variables.status : (log?.status ?? null);
-
+function MealRow({ date, meal, log }: { date: string; meal: MealKey; log: MealLog | undefined }) {
+  const act = useSetMeal();
+  const status = log?.status ?? null;
   const pick = (st: MealStatus) =>
     act.mutate({ date, meal, status: status === st ? null : st, note: log?.note ?? null });
 
   return (
-    <Card className="p-4">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-        <p className="text-lg font-semibold">{MEAL_LABELS[meal]}</p>
-        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          {status ? <ToneDot key={status} tone={MEAL_STATUS_TONE[status]} className="animate-pop" /> : null}
-          {status ? MEAL_STATUS_LABELS[status] : "Pendente"}
-        </span>
-      </div>
-      <div className="mt-3 grid grid-cols-3 gap-2">
+    <div className="py-3" role="group" aria-label={MEAL_LABELS[meal]}>
+      <p className="text-[0.9375rem] font-semibold">{MEAL_LABELS[meal]}</p>
+      <div className="mt-2 grid grid-cols-3 gap-1.5">
         {MEAL_STATUSES.map((st) => (
           <button
             key={st}
             type="button"
             aria-pressed={status === st}
-            disabled={act.isPending}
             onClick={() => pick(st)}
             className={cn(
-              "min-h-12 rounded-xl px-1 text-sm font-semibold transition duration-200",
+              "min-h-10 rounded-lg px-1 text-[0.8125rem] font-semibold",
               status === st ? TONE_CLS[MEAL_STATUS_TONE[st]] : "bg-secondary text-muted-foreground",
             )}
           >
@@ -203,7 +194,7 @@ function MealCard({ date, meal, log }: { date: string; meal: MealKey; log: MealL
           </button>
         ))}
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -216,7 +207,7 @@ function CalendarView({ search, set }: { search: Search; set: SetSearch }) {
   const month = search.mes ?? day.slice(0, 7);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <Card>
         <ToneCalendar
           month={month}
@@ -284,7 +275,7 @@ function GoalsView({ search, set }: { search: Search; set: SetSearch }) {
     : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex items-center justify-between rounded-2xl bg-card px-2 py-1">
         <button
           type="button"
@@ -318,7 +309,7 @@ function GoalsView({ search, set }: { search: Search; set: SetSearch }) {
       {progress && totals ? (
         <Card>
           <p className="card-title">Meta x resultado</p>
-          <p className="mt-2 text-4xl font-bold">
+          <p className="mt-2 text-3xl font-bold">
             <span className="text-primary">{totals.done}</span> / {totals.goal}{" "}
             <span className="text-base font-medium text-muted-foreground">
               dias cumpridos
@@ -329,7 +320,7 @@ function GoalsView({ search, set }: { search: Search; set: SetSearch }) {
             label="Progresso das metas da semana"
             className="h-2.5"
           />
-          <ul className="mt-5 space-y-4">
+          <ul className="mt-5 space-y-3">
             {MEALS.map((m) => {
               const p = progress[m];
               return (
@@ -479,7 +470,7 @@ function StatsView({ search, set }: { search: Search; set: SetSearch }) {
   }, [logs, goals, month, today]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <StatsCard
         title="Esta semana"
         s={d.week}
@@ -496,7 +487,7 @@ function StatsView({ search, set }: { search: Search; set: SetSearch }) {
 
       <Card>
         <p className="text-lg font-semibold">Por refeição no mês</p>
-        <ul className="mt-3 space-y-4">
+        <ul className="mt-3 space-y-3">
           {MEALS.map((m) => {
             const c = d.month.byMeal[m];
             const total = c.correct + c.free + c.off;
@@ -601,7 +592,7 @@ function StatsCard({
         <p className="mt-2 text-muted-foreground">Nenhuma refeição registrada nesse período.</p>
       ) : (
         <>
-          <p className="mt-2 text-4xl font-bold">
+          <p className="mt-2 text-3xl font-bold">
             <span className="text-primary">{fmtNum(s.percent, 1)}%</span>{" "}
             <span className="text-base font-medium text-muted-foreground">
               de consistência

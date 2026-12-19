@@ -90,7 +90,7 @@ function Ficha() {
         </button>
       </div>
 
-      <p className="label-caps mt-6 mb-3">Exercícios</p>
+      <p className="label-caps mt-4 mb-3">Exercícios</p>
       {ficha.exercises.length === 0 ? (
         <Card className="text-muted-foreground">
           Nenhum exercício ainda. Séries, repetições e cargas você informa só na hora de registrar o treino.
@@ -125,7 +125,7 @@ function Ficha() {
       </button>
 
       {ficha.exercises.length > 0 ? (
-        <Link to="/registrar" search={{ ficha: ficha.id }} className={`${btnPrimary} mt-6`}>
+        <Link to="/registrar" search={{ ficha: ficha.id }} className={`${btnPrimary} mt-4`}>
           Registrar este treino
         </Link>
       ) : null}

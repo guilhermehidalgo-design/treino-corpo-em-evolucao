@@ -46,7 +46,7 @@ function Treinos() {
         </Link>
       ) : null}
 
-      <p className="label-caps mt-6 mb-3">Minhas fichas</p>
+      <p className="label-caps mt-4 mb-3">Minhas fichas</p>
       {templates.length === 0 ? (
         <EmptyState
           title="Crie sua primeira ficha"
@@ -66,7 +66,7 @@ function Treinos() {
                 <Link
                   to="/treinos/$fichaId"
                   params={{ fichaId: t.id }}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-5"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-xl font-bold">{main}</p>

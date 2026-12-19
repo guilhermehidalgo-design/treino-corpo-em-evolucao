@@ -80,7 +80,7 @@ function Peso() {
         {current ? (
           <>
             <div className="mt-2 flex flex-wrap items-end gap-3">
-              <p className="text-4xl font-bold">{fmtNum(current.weight_kg)} kg</p>
+              <p className="text-3xl font-bold">{fmtNum(current.weight_kg)} kg</p>
               {first && first.id !== current.id ? (
                 <DeltaBadge tone={current.weight_kg === first.weight_kg ? "flat" : "up"} className="mb-1.5">
                   {fmtSigned(current.weight_kg - first.weight_kg)} kg
@@ -98,7 +98,7 @@ function Peso() {
 
       <Card className="mt-4">
         <p className="text-xl font-semibold">Histórico de evolução</p>
-        <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+        <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           <Chip active={!search.visao} onClick={() => { setSelected(null); set({ visao: undefined }); }}>
             Semanal
           </Chip>
@@ -159,7 +159,7 @@ function Peso() {
       ) : null}
 
       {weights.length > 0 ? (
-        <section className="mt-6">
+        <section className="mt-4">
           <h2 className="label-caps mb-3">Pesagens</h2>
           <ul className="space-y-2">
             {weights.map((w, i) => {

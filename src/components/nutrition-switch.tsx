@@ -11,7 +11,7 @@ export function NutritionSwitch({ current }: { current: (typeof ITEMS)[number]["
   return (
     <nav
       aria-label="Nutrição"
-      className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-secondary/60 p-1"
+      className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-secondary/60 p-1"
     >
       {ITEMS.map((i) => (
         <Link
