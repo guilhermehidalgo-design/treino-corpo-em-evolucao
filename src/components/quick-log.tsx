@@ -1,7 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronRight, X } from "lucide-react";
-import { useState } from "react";
-import { useMealData, useSetDose, useSetMeal, useSupplementData, useTakeDoses } from "@/hooks/use-app-data";
+import { useState, type ReactNode } from "react";
+import {
+  useMealData,
+  useSetDose,
+  useSetMeal,
+  useSupplementData,
+  useTakeDoses,
+} from "@/hooks/use-app-data";
 import {
   dosesForDay,
   MEAL_LABELS,
@@ -32,29 +38,30 @@ function CardHead({
   title,
   done,
   total,
+  action,
 }: {
   to: "/alimentacao" | "/suplementacao";
   title: string;
   done: number;
   total: number;
+  /** Fica no lugar da seta. */
+  action?: ReactNode;
 }) {
   return (
-    <Link
-      to={to}
-      className="-m-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl p-2"
-    >
-      <span className={cn("card-title", total > 0 && done === total && "text-primary")}>
-        {title}
-      </span>
-      <span className="flex items-center gap-1 text-sm text-muted-foreground tabular-nums">
+    <div className="flex items-center gap-2">
+      <Link to={to} className="-m-2 flex min-w-0 flex-1 items-center gap-2 rounded-xl p-2">
+        <span className={cn("card-title truncate", total > 0 && done === total && "text-primary")}>
+          {title}
+        </span>
         {total > 0 ? (
-          <span>
+          <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
             <span className="font-bold text-primary">{done}</span> de {total}
           </span>
         ) : null}
-        <ChevronRight className="size-4" />
-      </span>
-    </Link>
+        {action ? null : <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" />}
+      </Link>
+      {action}
+    </div>
   );
 }
 
@@ -68,7 +75,7 @@ export function MealToday() {
   const reached = p ? MEALS.reduce((a, m) => a + Math.min(p[m].done, p[m].goal), 0) : 0;
   return (
     <Card>
-      <CardHead to="/alimentacao" title="Alimentação de hoje" done={done} total={MEALS.length} />
+      <CardHead to="/alimentacao" title="Alimentação" done={done} total={MEALS.length} />
       <div className="mt-3 grid grid-cols-2 gap-1.5">
         {MEALS.map((m) => (
           <MealButton key={m} date={today} meal={m} log={index.get(`${today}|${m}`)} />
@@ -171,9 +178,27 @@ export function SupplementToday() {
   const doses = dosesForDay(supplements, versions, index, today, today);
   const s = summarizeDoses(doses);
   const pending = doses.filter((d) => d.status === "pending");
+  const takeAll = () =>
+    all.mutate({ supplementIds: pending.map((d) => d.supplement.id), date: today });
   return (
-    <Card>
-      <CardHead to="/suplementacao" title="Suplementação de hoje" done={s.taken} total={s.total} />
+    <Card className={s.total > 0 ? "pb-2" : undefined}>
+      <CardHead
+        to="/suplementacao"
+        title="Suplementação"
+        done={s.taken}
+        total={s.total}
+        action={
+          pending.length > 1 ? (
+            <button
+              type="button"
+              onClick={takeAll}
+              className="-my-2 -mr-2 min-h-10 shrink-0 px-2 text-sm font-semibold text-primary"
+            >
+              Marcar todos
+            </button>
+          ) : undefined
+        }
+      />
       {s.total === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">
           {supplements.some((x) => !x.deleted_on)
@@ -181,66 +206,50 @@ export function SupplementToday() {
             : "Cadastre seus suplementos para marcar por aqui."}
         </p>
       ) : (
-        <div className="mt-3 grid grid-cols-2 gap-1.5">
+        <div className={cn("mt-2 grid gap-x-4", doses.length > 1 && "grid-cols-2")}>
           {doses.map((d) => (
             <DoseButton key={d.supplement.id} dose={d} date={today} />
           ))}
         </div>
       )}
-      {pending.length > 1 ? (
-        <button
-          type="button"
-          onClick={() =>
-            all.mutate({ supplementIds: pending.map((d) => d.supplement.id), date: today })
-          }
-          className="mt-2 min-h-10 w-full rounded-xl bg-primary-soft text-sm font-semibold text-primary"
-        >
-          Tomei todos
-        </button>
-      ) : null}
     </Card>
   );
 }
 
-/** Um toque marca como tomado; outro toque desfaz. */
+/** Um toque marca como tomado; outro toque desfaz. Só o check fica verde. */
 function DoseButton({ dose, date }: { dose: Dose<Supplement>; date: string }) {
   const act = useSetDose();
-  const { status } = dose;
+  const { status, supplement } = dose;
   const taken = status === "taken";
   return (
     <button
       type="button"
       aria-pressed={taken}
       onClick={() =>
-        act.mutate({ supplementId: dose.supplement.id, date, status: taken ? null : "taken" })
+        act.mutate({ supplementId: supplement.id, date, status: taken ? null : "taken" })
       }
-      className={cn(
-        "flex min-h-12 min-w-0 items-center gap-2.5 rounded-xl px-3 text-left last:odd:col-span-2",
-        taken ? "bg-primary-soft" : "bg-secondary",
-      )}
+      className="flex min-h-12 min-w-0 items-center gap-3 text-left"
     >
       <span
         aria-hidden
         className={cn(
-          "flex size-5 shrink-0 items-center justify-center rounded-full",
-          taken ? "bg-primary text-primary-foreground" : "ring-1 ring-subtle ring-inset",
+          "flex size-6 shrink-0 items-center justify-center rounded-full",
+          taken ? "bg-primary text-primary-foreground" : "ring-[1.5px] ring-subtle ring-inset",
         )}
       >
         {taken ? (
-          <Check className="size-3.5 animate-pop" strokeWidth={3} />
+          <Check className="size-4 animate-pop" strokeWidth={3} />
         ) : status === "missed" ? (
-          <X className="size-3 text-muted-foreground" strokeWidth={2.5} />
+          <X className="size-3.5 text-muted-foreground" strokeWidth={2.5} />
         ) : null}
       </span>
       <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold">{dose.supplement.name}</span>
-        <span className="block truncate text-xs text-muted-foreground">
-          {taken
-            ? "Tomado"
-            : status === "missed"
-              ? "Não tomado"
-              : dose.supplement.dosage || "Marcar"}
-        </span>
+        <span className="block truncate text-sm font-semibold">{supplement.name}</span>
+        {supplement.dosage || status === "missed" ? (
+          <span className="block truncate text-xs text-muted-foreground">
+            {status === "missed" ? "Não tomado" : supplement.dosage}
+          </span>
+        ) : null}
       </span>
     </button>
   );
