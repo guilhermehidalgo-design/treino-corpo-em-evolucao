@@ -73,8 +73,12 @@ function RunWeek() {
   const profile = useProfile();
   const w = weekKm(runs, profile.run_goals, todayStr());
   const n = (x: number) => fmtNum(x, x >= 10 ? 1 : 2);
-  const pace = w.km ? `Pace ${fmtPace(paceOf(w.seconds, w.km))}` : "";
-  const goalText = !w.goal ? (pace ? "" : "Sem meta de km") : w.reached ? "Meta batida!" : `Faltam ${n(w.goal - w.km)} km`;
+  const pace = w.km ? fmtPace(paceOf(w.seconds, w.km)) : "";
+  const foot = !w.goal
+    ? pace
+      ? `Pace ${pace} na semana`
+      : "Sem meta de km"
+    : [w.reached ? "Meta batida!" : `Faltam ${n(w.goal - w.km)} km`, pace && `${pace}/km`].filter(Boolean).join(" • ");
   return (
     <Link to="/corrida" className="block">
       <Tile
@@ -82,9 +86,9 @@ function RunWeek() {
         title="Corrida"
         done={w.reached}
         percent={w.goal ? w.percent : undefined}
-        foot={[goalText, pace].filter(Boolean).join(" • ")}
+        foot={foot}
       >
-        <Big unit={w.goal ? "km" : "km na semana"}>
+        <Big unit="km">
           <span className="text-primary">{n(w.km)}</span>
           {w.goal ? ` / ${n(w.goal)}` : ""}
         </Big>
@@ -197,10 +201,10 @@ function Inicio() {
             foot={
               goal.reached
                 ? "Meta batida!"
-                : goal.remaining === 1 ? "Falta 1 treino" : `Faltam ${goal.remaining} treinos`
+                : goal.remaining === 1 ? "Falta 1 na semana" : `Faltam ${goal.remaining} na semana`
             }
           >
-            <Big unit="na semana">
+            <Big unit="">
               <span className="text-primary">{goal.done}</span> / {goal.goal}
             </Big>
           </Tile>

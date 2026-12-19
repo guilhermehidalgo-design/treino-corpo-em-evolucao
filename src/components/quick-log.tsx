@@ -113,7 +113,7 @@ function MealButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-12 min-w-0 items-center gap-2.5 rounded-xl bg-secondary px-3 text-left"
+        className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl bg-secondary px-2.5 text-left"
       >
         {status ? (
           <ToneDot key={status} tone={MEAL_STATUS_TONE[status]} className="animate-pop" />
@@ -206,7 +206,7 @@ export function SupplementToday() {
             : "Cadastre seus suplementos para marcar por aqui."}
         </p>
       ) : (
-        <div className={cn("mt-2 grid gap-x-4", doses.length > 1 && "grid-cols-2")}>
+        <div className={cn("mt-2 grid gap-x-2", doses.length > 1 && "grid-cols-2")}>
           {doses.map((d) => (
             <DoseButton key={d.supplement.id} dose={d} date={today} />
           ))}
@@ -228,7 +228,7 @@ function DoseButton({ dose, date }: { dose: Dose<Supplement>; date: string }) {
       onClick={() =>
         act.mutate({ supplementId: supplement.id, date, status: taken ? null : "taken" })
       }
-      className="flex min-h-12 min-w-0 items-center gap-3 text-left"
+      className="flex min-h-12 min-w-0 items-center gap-2.5 text-left"
     >
       <span
         aria-hidden
