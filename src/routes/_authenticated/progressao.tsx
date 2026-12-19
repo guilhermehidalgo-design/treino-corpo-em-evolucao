@@ -3,7 +3,7 @@ import { ChevronDown, Search as SearchIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { FormDialog } from "@/components/dialogs";
 import { TrendChart } from "@/components/line-chart";
-import { Card, Chip, DeltaBadge, EmptyState, fieldCls, PageHeader, Stat, toneOf } from "@/components/mt";
+import { Card, Chip, DeltaBadge, EmptyState, Field, fieldCls, PageHeader, Stat, toneOf } from "@/components/mt";
 import { useAction, useHistory, useProfile } from "@/hooks/use-app-data";
 import { isStagnant, repRangeRecords, sessionMetrics, type MetricKey, type Session, type SessionMetrics } from "@/lib/calc";
 import { saveProfile } from "@/lib/data";
@@ -102,7 +102,6 @@ function Progressao() {
         </>
       ) : (
         <>
-          <p className="mb-3 text-muted-foreground">Escolha um exercício para ver a evolução das cargas.</p>
           <ExerciseList list={list} onPick={(k) => set({ exercicio: k })} />
         </>
       )}
@@ -245,9 +244,7 @@ function ExerciseView({
               >
                 Abrir treino de {fmtFull(sel.session.date)}
               </Link>
-            ) : (
-              <p className="mt-2 text-center text-xs text-subtle">Toque em um ponto para ver a data e o valor exato.</p>
-            )}
+            ) : null}
           </div>
         ) : (
           <p className="mt-4 rounded-xl bg-secondary/50 px-4 py-6 text-center text-sm text-muted-foreground">
@@ -266,14 +263,8 @@ function ExerciseView({
         </div>
         {search.periodo === "custom" ? (
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <label className="block min-w-0">
-              <span className="mb-1.5 block text-sm text-muted-foreground">Data inicial</span>
-              <input type="date" className={`${fieldCls} text-base`} value={search.de ?? ""} max={today} onChange={(e) => set({ de: e.target.value })} />
-            </label>
-            <label className="block min-w-0">
-              <span className="mb-1.5 block text-sm text-muted-foreground">Data final</span>
-              <input type="date" className={`${fieldCls} text-base`} value={search.ate ?? ""} max={today} onChange={(e) => set({ ate: e.target.value })} />
-            </label>
+            <Field label="Data inicial" type="date" value={search.de ?? ""} max={today} onChange={(e) => set({ de: e.target.value })} />
+            <Field label="Data final" type="date" value={search.ate ?? ""} max={today} onChange={(e) => set({ ate: e.target.value })} />
           </div>
         ) : null}
       </Card>
@@ -306,7 +297,6 @@ function ExerciseView({
 
       <Card>
         <p className="text-lg font-semibold">Recordes por faixa de repetições</p>
-        <p className="text-sm text-muted-foreground">Melhor carga já registrada em cada faixa.</p>
         <ul className="mt-3 divide-y divide-border">
           {ranges.map((r) => (
             <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">

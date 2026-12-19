@@ -29,6 +29,11 @@ function write(userId: string, s: Seen) {
   }
 }
 
+/** Conta nova: começa sem nada visto, para os primeiros registros já renderem aviso de medalha. */
+export function startSeen(userId: string) {
+  if (!read(userId)) write(userId, { medals: [], level: 1 });
+}
+
 const card =
   "flex w-[min(22rem,calc(100vw-2rem))] items-center gap-3 rounded-2xl bg-card p-3 pr-4 shadow-lg ring-1 ring-border";
 

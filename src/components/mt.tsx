@@ -16,11 +16,18 @@ export function Card({ className, ...p }: ComponentProps<"div">) {
   return <div className={cn("rounded-2xl bg-card p-4", className)} {...p} />;
 }
 
+// Campo com o nome dentro do quadro, alinhado com o texto digitado.
+export const fieldBox =
+  "block min-w-0 cursor-text rounded-xl bg-secondary px-4 pt-2 pb-2 transition-shadow duration-200 focus-within:ring-2 focus-within:ring-primary";
+export const fieldLabel = "block truncate text-xs leading-4 text-muted-foreground";
+export const fieldInput =
+  "block h-7 w-full min-w-0 appearance-none bg-transparent p-0 text-left text-base font-semibold text-foreground placeholder:font-normal placeholder:text-muted-foreground/50 outline-hidden";
+
 export function Field({ label, className, ...p }: ComponentProps<"input"> & { label: string }) {
   return (
-    <label className="block min-w-0">
-      <span className="mb-1.5 block text-sm text-muted-foreground">{label}</span>
-      <input className={cn(fieldCls, className)} {...p} />
+    <label className={fieldBox}>
+      <span className={fieldLabel}>{label}</span>
+      <input className={cn(fieldInput, className)} {...p} />
     </label>
   );
 }

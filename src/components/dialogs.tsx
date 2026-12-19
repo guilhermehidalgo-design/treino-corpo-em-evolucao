@@ -68,7 +68,8 @@ export function FormDialog({
       <DialogContent className={sheet}>
         <DialogHeader className="text-left">
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          {/* Só para leitores de tela: na tela, o título basta. */}
+          <DialogDescription className="sr-only">{description}</DialogDescription>
         </DialogHeader>
         {children}
       </DialogContent>
@@ -247,8 +248,8 @@ function CommitmentForm({ entry, onDone }: { entry: Commitment | null; onDone: (
     <form className="space-y-3" onSubmit={submit} noValidate>
       <Field label="Nome do evento" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoFocus={!entry} />
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Distância (opcional)" placeholder="21 km" value={distance} onChange={(e) => setDistance(e.target.value)} maxLength={30} />
-        <Field label="Data do evento" type="date" className="text-base" value={date} onChange={(e) => setDate(e.target.value)} />
+        <Field label="Distância" placeholder="21 km" value={distance} onChange={(e) => setDistance(e.target.value)} maxLength={30} />
+        <Field label="Data do evento" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </div>
       <Field label="Objetivo pessoal (opcional)" placeholder="Completar a prova" value={goal} onChange={(e) => setGoal(e.target.value)} maxLength={140} />
       {error ? <p className="text-sm text-muted-foreground">{error}</p> : null}

@@ -3,7 +3,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ConfirmDialog, WeightDialog } from "@/components/dialogs";
 import { TrendChart } from "@/components/line-chart";
-import { btnPrimary, Card, Chip, DeltaBadge, fieldCls, iconBtn, PageHeader, Stat } from "@/components/mt";
+import { btnPrimary, Card, Chip, DeltaBadge, Field, iconBtn, PageHeader, Stat } from "@/components/mt";
 import { useAction, useWeights } from "@/hooks/use-app-data";
 import { deleteWeight, type WeightEntry } from "@/lib/data";
 import { addDaysStr, fmtFull, fmtMonthYear, fmtNum, fmtShort, fmtSigned, todayStr } from "@/lib/format";
@@ -109,19 +109,10 @@ function Peso() {
             Personalizado
           </Chip>
         </div>
-        <p className="mt-2 text-xs text-subtle">
-          {search.visao === "mensal" ? "Média de cada mês, últimos 12 meses" : search.visao === "custom" ? "Pesagens entre as datas escolhidas" : "Cada pesagem das últimas 12 semanas"}
-        </p>
         {search.visao === "custom" ? (
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <label className="block min-w-0">
-              <span className="mb-1.5 block text-sm text-muted-foreground">Data inicial</span>
-              <input type="date" className={`${fieldCls} text-base`} value={search.de ?? ""} max={today} onChange={(e) => set({ de: e.target.value })} />
-            </label>
-            <label className="block min-w-0">
-              <span className="mb-1.5 block text-sm text-muted-foreground">Data final</span>
-              <input type="date" className={`${fieldCls} text-base`} value={search.ate ?? ""} max={today} onChange={(e) => set({ ate: e.target.value })} />
-            </label>
+            <Field label="Data inicial" type="date" value={search.de ?? ""} max={today} onChange={(e) => set({ de: e.target.value })} />
+            <Field label="Data final" type="date" value={search.ate ?? ""} max={today} onChange={(e) => set({ ate: e.target.value })} />
           </div>
         ) : null}
 

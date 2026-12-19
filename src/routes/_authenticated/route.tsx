@@ -3,6 +3,8 @@ import { Dumbbell, Home, User, Utensils } from "lucide-react";
 import { useEffect } from "react";
 import { AchievementToasts } from "@/components/achievement-toasts";
 import { Runner } from "@/components/icons";
+import { Onboarding } from "@/components/onboarding";
+import { useMealData, useProfile, useRuns, useWeights, useWorkouts } from "@/hooks/use-app-data";
 import { supabase } from "@/integrations/supabase/client";
 import {
   commitmentsQuery,
@@ -18,6 +20,7 @@ import {
   weightsQuery,
   trainingQuery,
 } from "@/lib/data";
+import { needsOnboarding } from "@/lib/onboarding";
 import { cn } from "@/lib/utils";
 
 let sessionChecked = false;
@@ -71,7 +74,21 @@ const TABS = [
   { to: "/perfil", label: "Perfil", icon: User, match: ["/perfil"] },
 ] as const;
 
+/** Primeiro acesso: o cadastro ocupa a tela até ser concluído; depois o app abre normalmente. */
 function AppLayout() {
+  const { user } = Route.useRouteContext();
+  const profile = useProfile();
+  const trainings = useWorkouts().length + useRuns().length;
+  const first = needsOnboarding({
+    onboarded: profile.onboarded,
+    weights: useWeights().length,
+    trainings,
+    meals: useMealData().logs.length,
+  });
+  return first ? <Onboarding key={user.id} userId={user.id} /> : <AppShell />;
+}
+
+function AppShell() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const search = useRouterState({ select: (s) => s.location.searchStr });
   const { user } = Route.useRouteContext();

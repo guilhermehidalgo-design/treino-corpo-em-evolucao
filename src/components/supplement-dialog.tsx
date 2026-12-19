@@ -5,7 +5,7 @@ import { saveSupplement, type Supplement } from "@/lib/data";
 import { todayStr } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { FormDialog } from "./dialogs";
-import { btnPrimary, Field } from "./mt";
+import { btnPrimary, Field, fieldBox, fieldLabel } from "./mt";
 
 export const WEEKDAY_SHORT = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -113,21 +113,23 @@ function SupplementForm({
 
   return (
     <form className="space-y-3" onSubmit={submit} noValidate>
-      <Field
-        label="Nome"
-        placeholder="Creatina"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        maxLength={80}
-        autoFocus={!entry}
-      />
-      <Field
-        label="Dosagem (opcional)"
-        placeholder="5 g"
-        value={dosage}
-        onChange={(e) => setDosage(e.target.value)}
-        maxLength={60}
-      />
+      <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-3">
+        <Field
+          label="Nome"
+          placeholder="Creatina"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={80}
+          autoFocus={!entry}
+        />
+        <Field
+          label="Dose"
+          placeholder="5 g"
+          value={dosage}
+          onChange={(e) => setDosage(e.target.value)}
+          maxLength={60}
+        />
+      </div>
       <div>
         <div className="mb-2 flex items-center justify-between">
           <span className="text-sm text-muted-foreground">Dias da semana</span>
@@ -162,28 +164,26 @@ function SupplementForm({
         <Field
           label="Início"
           type="date"
-          className="px-3 text-base"
           value={start}
           onChange={(e) => setStart(e.target.value)}
         />
         <Field
           label="Término (opcional)"
           type="date"
-          className="px-3 text-base"
           value={end}
           min={start}
           onChange={(e) => setEnd(e.target.value)}
         />
       </div>
-      <label className="block">
-        <span className="mb-2 block text-sm text-muted-foreground">Observações (opcional)</span>
+      <label className={fieldBox}>
+        <span className={fieldLabel}>Observações (opcional)</span>
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           maxLength={280}
           rows={2}
           placeholder="Tomar após o treino"
-          className="w-full rounded-xl bg-secondary px-4 py-3 text-base text-foreground outline-hidden placeholder:text-muted-foreground/50 focus-visible:ring-2 focus-visible:ring-primary"
+          className="mt-0.5 block w-full resize-none bg-transparent text-base text-foreground outline-hidden placeholder:text-muted-foreground/50"
         />
       </label>
       {error ? <p className="text-sm text-muted-foreground">{error}</p> : null}

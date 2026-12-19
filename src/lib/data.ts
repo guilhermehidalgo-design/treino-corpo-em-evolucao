@@ -3,7 +3,7 @@ import { todayStr } from "./format";
 import { RUN_DISTANCES, type Run, type RunDistance, type RunGoal, type RunRecords } from "./runs";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import type { DoseLog, MealGoals, MealKey, MealLog, MealStatus, ScheduleVersion } from "./calc";
+import { ageOn, type DoseLog, MealGoals, MealKey, MealLog, MealStatus, ScheduleVersion } from "./calc";
 
 export interface WorkoutSet {
   id: string;
@@ -57,6 +57,10 @@ export interface Profile {
   /** Metas semanais de km e recordes de corrida: também nos dados da conta (são poucos dados). */
   run_goals: RunGoal[];
   run_records: RunRecords;
+  /** Como a pessoa quer ser chamada (também nos dados da conta); vazio = usa o primeiro nome. */
+  nickname: string;
+  /** Já preencheu o cadastro do primeiro acesso (também nos dados da conta). */
+  onboarded: boolean;
 }
 
 export interface WeeklyGoal {
@@ -176,6 +180,8 @@ async function fetchProfile(): Promise<Profile> {
   const meta = auth.session?.user.user_metadata ?? {};
   const birth: unknown = meta["birth_date"];
   return {
+    onboarded: meta["onboarded"] === true,
+    nickname: typeof meta["nickname"] === "string" ? meta["nickname"] : "",
     run_goals: parseRunGoals(meta["run_goals"]),
     run_records: parseRunRecords(meta["run_records"]),
     birth_date: typeof birth === "string" && /^\d{4}-\d{2}-\d{2}$/.test(birth) ? birth : null,
@@ -475,17 +481,100 @@ export async function deleteWeight(id: string): Promise<void> {
 
 export async function saveProfile({
   birth_date,
+  nickname,
   run_goals: _g,
   run_records: _r,
+  onboarded: _o,
   ...v
 }: Partial<Profile>): Promise<void> {
   const { data } = await supabase.auth.getUser();
   if (!data.user) throw new Error("Sessão expirada. Entre novamente.");
-  if (birth_date !== undefined && birth_date !== (data.user.user_metadata?.["birth_date"] ?? null)) {
-    fail((await supabase.auth.updateUser({ data: { birth_date } })).error);
-  }
+  // Nascimento e apelido ficam nos dados da conta; só grava o que mudou.
+  const meta = data.user.user_metadata ?? {};
+  const changes = {
+    ...(birth_date !== undefined && birth_date !== (meta["birth_date"] ?? null) ? { birth_date } : {}),
+    ...(nickname !== undefined && nickname !== (meta["nickname"] ?? "") ? { nickname } : {}),
+  };
+  if (Object.keys(changes).length) fail((await supabase.auth.updateUser({ data: changes })).error);
   fail(
     (await supabase.from("profiles").upsert({ id: data.user.id, ...v, updated_at: new Date().toISOString() })).error,
+  );
+}
+
+// ---------- Cadastro do primeiro acesso ----------
+
+export interface OnboardingData {
+  today: string;
+  weekStart: string;
+  name: string;
+  nickname: string;
+  birth: string;
+  heightCm: number;
+  kg: number;
+  workouts: number;
+  km: number | null;
+  /** Dias por semana no plano alimentar, iguais para as quatro refeições; nulo = sem meta. */
+  mealDays: number | null;
+  supplements: { name: string; dosage: string | null }[];
+  event: { name: string; date: string } | null;
+}
+/**
+ * Pode ser repetido depois de uma falha de conexão sem duplicar nada: o que já foi gravado é
+ * reconhecido. O aviso de cadastro feito vai por último, para a tela só fechar com tudo salvo.
+ */
+export async function saveOnboarding(v: OnboardingData): Promise<void> {
+  const meta = await currentMeta();
+  const [supps, events, weights] = await Promise.all([
+    fetchSupplements(),
+    fetchCommitments(),
+    supabase.from("weight_entries").select("id").eq("entry_date", v.today).limit(1),
+  ]);
+  fail(weights.error);
+  const have = new Set(supps.map((s) => s.name));
+  await Promise.all([
+    saveProfile({ full_name: v.name, age: ageOn(v.birth, v.today), height_cm: v.heightCm }),
+    saveWeeklyGoal({ weekStart: v.weekStart, goal: v.workouts }),
+    v.mealDays
+      ? saveMealGoals({
+          week_start: v.weekStart,
+          breakfast: v.mealDays,
+          lunch: v.mealDays,
+          snack: v.mealDays,
+          dinner: v.mealDays,
+        })
+      : null,
+    v.event && !events.some((e) => e.name === v.event?.name && e.event_date === v.event.date)
+      ? saveCommitment({ name: v.event.name, distance: null, personal_goal: null, event_date: v.event.date })
+      : null,
+    ...v.supplements
+      .filter((s) => !have.has(s.name))
+      .map((s) =>
+        saveSupplement({
+          name: s.name,
+          dosage: s.dosage,
+          notes: null,
+          start_date: v.today,
+          end_date: null,
+          weekdays: [0, 1, 2, 3, 4, 5, 6],
+          active: true,
+          scheduleFrom: null,
+        }),
+      ),
+  ]);
+  await saveWeight({ ...(weights.data?.[0] ? { id: weights.data[0].id } : {}), date: v.today, kg: v.kg });
+  const goals = parseRunGoals(meta["run_goals"]).filter((g) => g.week_start !== v.weekStart);
+  fail(
+    (
+      await supabase.auth.updateUser({
+        data: {
+          full_name: v.name,
+          nickname: v.nickname,
+          birth_date: v.birth,
+          onboarded: true,
+          ...(v.km ? { run_goals: [...goals, { week_start: v.weekStart, km: v.km }] } : {}),
+        },
+      })
+    ).error,
   );
 }
 

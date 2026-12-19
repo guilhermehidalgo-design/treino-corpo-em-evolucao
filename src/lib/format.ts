@@ -31,6 +31,15 @@ export const fmtWeekdayShort = (s: string) => cap(f(s, "EEE, dd/MM").replace("."
 export const fmtMonthYear = (s: string) => cap(f(s, "MMMM yyyy"));
 export const fmtTime = (iso: string) => format(new Date(iso), "HH:mm");
 
+/** Saudação pela hora local: 5h às 11h59 bom dia, 12h às 17h59 boa tarde, o resto boa noite. */
+export function greeting(hour: number): string {
+  return hour >= 5 && hour < 12 ? "Bom dia" : hour >= 12 && hour < 18 ? "Boa tarde" : "Boa noite";
+}
+/** Como chamar a pessoa: o apelido ou, sem ele, o primeiro nome. */
+export function callName(p: { full_name: string; nickname: string }): string {
+  return p.nickname.trim() || (p.full_name.trim().split(/\s+/)[0] ?? "");
+}
+
 export function fmtNum(n: number, max = 2): string {
   return n.toLocaleString("pt-BR", { maximumFractionDigits: max });
 }

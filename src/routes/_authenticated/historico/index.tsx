@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, X } from "lucide-react";
 import { useMemo } from "react";
-import { btnPrimary, Card, Chip, EmptyState, fieldCls, PageHeader, Stat } from "@/components/mt";
+import { btnPrimary, Card, Chip, EmptyState, Field, fieldCls, PageHeader, Stat } from "@/components/mt";
 import { WorkoutCalendar } from "@/components/workout-calendar";
 import { useWorkouts } from "@/hooks/use-app-data";
 import type { Workout } from "@/lib/data";
@@ -131,14 +131,8 @@ function Historico() {
 
       {search.periodo === "custom" && !search.dia ? (
         <div className="mt-3 grid grid-cols-2 gap-3">
-          <label className="block min-w-0">
-            <span className="mb-1.5 block text-sm text-muted-foreground">Data inicial</span>
-            <input type="date" className={`${fieldCls} text-base`} value={search.de ?? ""} max={today} onChange={(e) => set({ de: e.target.value })} />
-          </label>
-          <label className="block min-w-0">
-            <span className="mb-1.5 block text-sm text-muted-foreground">Data final</span>
-            <input type="date" className={`${fieldCls} text-base`} value={search.ate ?? ""} max={today} onChange={(e) => set({ ate: e.target.value })} />
-          </label>
+          <Field label="Data inicial" type="date" value={search.de ?? ""} max={today} onChange={(e) => set({ de: e.target.value })} />
+          <Field label="Data final" type="date" value={search.ate ?? ""} max={today} onChange={(e) => set({ ate: e.target.value })} />
         </div>
       ) : null}
 

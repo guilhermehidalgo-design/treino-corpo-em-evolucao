@@ -21,7 +21,7 @@ import {
   weekStreaks,
 } from "@/lib/calc";
 import { groupByDate, sumTotals, workoutTotals } from "@/lib/derive";
-import { addDaysStr, dayStr, fmtDayMonth, fmtKg, fmtNum, fmtShort, fmtSigned, fmtWeekdayLong, parseDay, todayStr } from "@/lib/format";
+import { callName, greeting, addDaysStr, dayStr, fmtDayMonth, fmtKg, fmtNum, fmtShort, fmtSigned, fmtWeekdayLong, parseDay, todayStr } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 
@@ -192,7 +192,7 @@ function Inicio() {
   const previous = weights[1];
   const first = weights[weights.length - 1];
   const last = workouts[0];
-  const firstName = profile.full_name.trim().split(/\s+/)[0];
+  const name = callName(profile);
 
   const openDay = (date: string) => {
     const list = d.byDate.get(date) ?? [];
@@ -219,9 +219,13 @@ function Inicio() {
 
       <section>
         <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-balance">
-          Vamos evoluir{firstName ? `, ${firstName}` : ""}.
+          {greeting(new Date().getHours())}
+          {name ? `, ${name}` : ""}.
         </h1>
-        <p className="text-sm text-muted-foreground first-letter:uppercase">{fmtWeekdayLong(today)}</p>
+        <p className="text-sm text-muted-foreground">
+          <span className="font-semibold text-foreground">Vamos evoluir?</span>{" "}
+          <span className="inline-block first-letter:uppercase">{fmtWeekdayLong(today)}</span>
+        </p>
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5">

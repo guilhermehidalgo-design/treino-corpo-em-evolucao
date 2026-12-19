@@ -470,11 +470,7 @@ function RunCalendar({
             <RunCard key={r.id} run={r} onOpen={onOpen} pr={prOf(r)?.label} />
           ))}
         </div>
-      ) : (
-        <p className="text-center text-sm text-muted-foreground">
-          Toque num dia verde para ver a corrida.
-        </p>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -662,10 +658,6 @@ function Records({
           })}
         </ul>
       </Card>
-      <p className="px-1 text-xs text-muted-foreground">
-        Quando você registra uma corrida na distância exata (por exemplo 5,0 a 5,1 km) e bate o
-        tempo, o recorde muda sozinho.
-      </p>
     </div>
   );
 }

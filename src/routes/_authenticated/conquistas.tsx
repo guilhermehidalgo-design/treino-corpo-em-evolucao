@@ -370,10 +370,6 @@ function Levels({ a }: { a: Achievements }) {
             <span className="font-semibold text-primary">+20 a 800 XP</span>
           </div>
         </Card>
-        <p className="mt-2 text-xs text-muted-foreground">
-          O XP vem dos seus registros. Se você excluir um treino ou uma pesagem, o XP e as medalhas
-          ligados a ele saem junto.
-        </p>
       </section>
 
       <section>

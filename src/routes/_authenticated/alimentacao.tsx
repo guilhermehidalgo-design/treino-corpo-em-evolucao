@@ -164,7 +164,6 @@ function DayView({ search, set }: { search: Search; set: SetSearch }) {
           <MealRow key={`${day}-${m}`} date={day} meal={m} log={index.get(`${day}|${m}`)} />
         ))}
       </Card>
-      <p className="px-1 text-xs text-subtle">Toque de novo na opção marcada para desmarcar.</p>
     </div>
   );
 }
@@ -350,9 +349,6 @@ function GoalsView({ search, set }: { search: Search; set: SetSearch }) {
               );
             })}
           </ul>
-          <p className="mt-4 text-xs text-subtle">
-            Conta só os dias em que a refeição foi correta. A refeição livre não cumpre a meta, mas também não conta como erro.
-          </p>
         </Card>
       ) : week !== thisWeek ? (
         <Card>
@@ -391,11 +387,7 @@ function GoalsForm({
 
   return (
     <Card>
-      <p className="text-lg font-semibold">{initial ? "Ajustar metas" : "Defina suas metas"}</p>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Em quantos dias da semana você quer cumprir o planejamento de cada refeição. Vale a partir
-        desta semana; as semanas anteriores não mudam.
-      </p>
+      <p className="text-lg font-semibold">Dias por refeição</p>
       <ul className="mt-4 space-y-2">
         {MEALS.map((m) => (
           <li key={m} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">

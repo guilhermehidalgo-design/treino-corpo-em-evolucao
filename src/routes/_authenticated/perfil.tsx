@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ageOn, daysUntil, goalForWeek, splitCommitments, weekStart } from "@/lib/calc";
 import { deleteCommitment, saveProfile, saveRunGoal, saveWeeklyGoal, saveWeight, type Commitment } from "@/lib/data";
 import { runGoalForWeek } from "@/lib/runs";
-import { fmtDayLong, fmtNum, parseDecimal, todayStr } from "@/lib/format";
+import { callName, fmtDayLong, fmtNum, parseDecimal, todayStr } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/_authenticated/perfil")({
@@ -35,6 +35,7 @@ function Perfil() {
   const del = useAction(deleteCommitment, ["commitments"], { success: "Compromisso excluído." });
 
   const [name, setName] = useState(profile.full_name);
+  const [nickname, setNickname] = useState(profile.nickname);
   const achievements = useAchievements();
   const [birth, setBirth] = useState(profile.birth_date ?? "");
   const age = profile.birth_date ? ageOn(profile.birth_date, today) : profile.age;
@@ -50,7 +51,7 @@ function Perfil() {
       const a = birth ? ageOn(birth, todayStr()) : profile.age;
       const h = parseDecimal(height);
       const kg = parseDecimal(weight);
-      await saveProfile({ full_name: name.trim(), age: a, height_cm: h, birth_date: birth || null });
+      await saveProfile({ full_name: name.trim(), nickname: nickname.trim(), age: a, height_cm: h, birth_date: birth || null });
       // Um peso diferente vira uma nova pesagem de hoje; as anteriores ficam no histórico.
       if (kg !== null && kg !== current?.weight_kg) await saveWeight({ date: todayStr(), kg });
       // A nova meta vale a partir desta semana; as semanas anteriores mantêm a meta que tinham.
@@ -91,7 +92,8 @@ function Perfil() {
     <div>
       <PageHeader title="Meu Perfil" back={false} />
       <Card>
-        <p className="text-2xl font-bold">{profile.full_name || "Sem nome"}</p>
+        <p className="text-2xl font-bold">{callName(profile) || "Sem nome"}</p>
+        {profile.nickname ? <p className="truncate">{profile.full_name}</p> : null}
         <p className="truncate text-muted-foreground">{user.email}</p>
         <div className="mt-4 grid grid-cols-3 gap-2">
           <Stat label="Idade" value={age ?? "—"} sub={age ? "anos" : undefined} />
@@ -127,31 +129,25 @@ function Perfil() {
         <h2 className="label-caps">Editar dados</h2>
         <Field label="Nome completo" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoComplete="name" />
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Nascimento" type="date" className="px-3 text-base" value={birth} max={today} onChange={(e) => setBirth(e.target.value)} />
+          <Field label="Apelido" placeholder="Opcional" value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={30} autoComplete="nickname" />
+          <Field label="Nascimento" type="date" value={birth} max={today} onChange={(e) => setBirth(e.target.value)} />
           <Field label="Altura (cm)" inputMode="decimal" value={height} onChange={(e) => setHeight(e.target.value)} maxLength={6} />
+          <Field label="Peso atual (kg)" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} maxLength={6} />
+          <Field
+            label="Treinos por semana"
+            inputMode="numeric"
+            value={goal}
+            onChange={(e) => setGoal(e.target.value.replace(/\D/g, "").slice(0, 2))}
+          />
+          <Field
+            id="meta-km"
+            label="Km por semana"
+            inputMode="decimal"
+            placeholder="Sem meta"
+            value={kmGoal}
+            onChange={(e) => setKmGoal(e.target.value.replace(/[^\d.,]/g, "").slice(0, 5))}
+          />
         </div>
-        <Field label="Peso atual (kg)" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} maxLength={6} />
-        <p className="text-sm text-muted-foreground">Alterar o peso aqui cria uma nova pesagem de hoje na Evolução do Peso.</p>
-        <Field
-          label="Meta semanal de treinos"
-          inputMode="numeric"
-          value={goal}
-          onChange={(e) => setGoal(e.target.value.replace(/\D/g, "").slice(0, 2))}
-        />
-        <p className="text-sm text-muted-foreground">
-          Quantos treinos você quer fazer por semana, de segunda a domingo. Mudar a meta vale a partir desta semana.
-        </p>
-        <Field
-          id="meta-km"
-          label="Meta semanal de corrida (km)"
-          inputMode="decimal"
-          placeholder="Sem meta"
-          value={kmGoal}
-          onChange={(e) => setKmGoal(e.target.value.replace(/[^\d.,]/g, "").slice(0, 5))}
-        />
-        <p className="text-sm text-muted-foreground">
-          Quantos km você quer correr por semana. Deixe vazio se não quiser meta de corrida.
-        </p>
         <button type="submit" className={btnPrimary} disabled={save.isPending}>
           {save.isPending ? "Salvando…" : "Salvar"}
         </button>

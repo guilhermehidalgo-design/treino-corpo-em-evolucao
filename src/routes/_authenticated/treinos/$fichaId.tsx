@@ -93,7 +93,7 @@ function Ficha() {
       <p className="label-caps mt-4 mb-3">Exercícios</p>
       {ficha.exercises.length === 0 ? (
         <Card className="text-muted-foreground">
-          Nenhum exercício ainda. Séries, repetições e cargas você informa só na hora de registrar o treino.
+          Nenhum exercício ainda.
         </Card>
       ) : (
         <ul className="space-y-2">

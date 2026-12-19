@@ -7,7 +7,7 @@ import { isStagnant, sessionMetrics, type Session } from "@/lib/calc";
 import { saveWorkout } from "@/lib/data";
 import { exKey } from "@/lib/derive";
 import { dayStr, fmtDayLong, fmtNum, parseDay, parseDecimal, splitTemplateName, todayStr } from "@/lib/format";
-import { btnPrimary, Card, DeltaBadge, fieldCls, iconBtn, PageHeader } from "./mt";
+import { btnPrimary, Card, DeltaBadge, Field, iconBtn, PageHeader } from "./mt";
 
 export interface FormSet {
   reps: string;
@@ -236,26 +236,18 @@ function ExerciseCard({
                 </button>
               </div>
               <div className="mt-1 grid grid-cols-2 gap-3">
-                <label className="block min-w-0">
-                  <span className="mb-1.5 block text-sm text-muted-foreground">Repetições</span>
-                  <input
-                    className={`${fieldCls} text-2xl`}
+                <Field label="Repetições" className="h-8 text-2xl"
                     inputMode="numeric"
                     placeholder="0"
                     value={s.reps}
                     onChange={(ev) => setField(j, "reps", ev.target.value.replace(/\D/g, "").slice(0, 3))}
                   />
-                </label>
-                <label className="block min-w-0">
-                  <span className="mb-1.5 block text-sm text-muted-foreground">Peso (kg)</span>
-                  <input
-                    className={`${fieldCls} text-2xl`}
+                <Field label="Peso (kg)" className="h-8 text-2xl"
                     inputMode="decimal"
                     placeholder="0"
                     value={s.weight}
                     onChange={(ev) => setField(j, "weight", ev.target.value.replace(/[^\d.,]/g, "").slice(0, 7))}
                   />
-                </label>
               </div>
             </div>
           ))}
