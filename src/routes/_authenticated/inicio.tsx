@@ -9,7 +9,7 @@ import { RunShoe } from "@/components/icons";
 import { TrainPicker } from "@/components/train-picker";
 import { LevelHero, Ring } from "@/components/level";
 import { useAchievements, useCommitments, useGoals, useHistory, useProfile, useRuns, useWeights, useWorkouts } from "@/hooks/use-app-data";
-import { fmtPace, paceOf, weekKm } from "@/lib/runs";
+import { fmtHours, runsBetween, totals, weekKm } from "@/lib/runs";
 import {
   daysUntil,
   goalForWeek,
@@ -110,6 +110,8 @@ function RunWeek() {
   const profile = useProfile();
   const w = weekKm(runs, profile.run_goals, todayStr());
   const n = (x: number) => fmtNum(x, x >= 10 ? 1 : 2);
+  const today = todayStr();
+  const monthSeconds = totals(runsBetween(runs, `${today.slice(0, 7)}-01`, today)).seconds;
   const tile = (
     <GoalTile
       icon={RunShoe}
@@ -120,7 +122,7 @@ function RunWeek() {
       unit={w.goal ? `de ${n(w.goal)}` : "km"}
       lines={[
         !w.goal ? "Definir meta" : w.reached ? "Meta batida!" : `Faltam ${n(w.goal - w.km)} km`,
-        ...(w.km ? [`${fmtPace(paceOf(w.seconds, w.km))} /km`] : []),
+        ...(monthSeconds ? [`${fmtHours(monthSeconds)} no mês`] : []),
       ]}
     />
   );
