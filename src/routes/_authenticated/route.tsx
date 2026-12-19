@@ -1,8 +1,8 @@
 import { createFileRoute, Link, Outlet, redirect, useRouter, useRouterState } from "@tanstack/react-router";
-import { Dumbbell, Home, User } from "lucide-react";
+import { Dumbbell, Home, User, Utensils } from "lucide-react";
 import { useEffect } from "react";
 import { AchievementToasts } from "@/components/achievement-toasts";
-import { Plate, Runner } from "@/components/icons";
+import { Runner } from "@/components/icons";
 import { supabase } from "@/integrations/supabase/client";
 import {
   commitmentsQuery,
@@ -67,7 +67,7 @@ const TABS = [
   { to: "/inicio", label: "Início", icon: Home, match: ["/inicio", "/peso", "/progressao"] },
   { to: "/treinos", label: "Treinos", icon: Dumbbell, match: ["/treinos", "/registrar", "/historico", "/editar-treino"] },
   { to: "/corrida", label: "Corrida", icon: Runner, match: ["/corrida"] },
-  { to: "/alimentacao", label: "Nutrição", icon: Plate, match: ["/alimentacao", "/suplementacao"] },
+  { to: "/alimentacao", label: "Nutrição", icon: Utensils, match: ["/alimentacao", "/suplementacao"] },
   { to: "/perfil", label: "Perfil", icon: User, match: ["/perfil"] },
 ] as const;
 
@@ -117,7 +117,7 @@ function AppLayout() {
                         active && "bg-primary-soft",
                       )}
                     />
-                    <t.icon className={cn("relative", t.icon === Plate ? "size-[26px]" : "size-[22px]")} strokeWidth={active ? 1.9 : 1.5} />
+                    <t.icon className="relative size-[22px]" strokeWidth={active ? 1.9 : 1.5} />
                   </span>
                   {t.label}
                 </Link>
