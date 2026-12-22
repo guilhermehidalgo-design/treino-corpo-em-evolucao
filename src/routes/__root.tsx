@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { clearCaches } from "@/lib/cache";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -22,9 +23,7 @@ function NotFoundComponent() {
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Página não encontrada</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Esta página não existe ou foi movida.
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground">Esta página não existe ou foi movida.</p>
         <div className="mt-6">
           <Link
             to="/"
@@ -93,12 +92,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "EVOLUA — UMA VIDA EM MOVIMENTO" },
       {
         name: "description",
-        content: "Diário pessoal de musculação: fichas, registro de treinos, progressão de cargas e evolução do peso.",
+        content:
+          "Diário pessoal de musculação: fichas, registro de treinos, progressão de cargas e evolução do peso.",
       },
       { property: "og:title", content: "EVOLUA — UMA VIDA EM MOVIMENTO" },
       {
         property: "og:description",
-        content: "Diário pessoal de musculação: fichas, registro de treinos, progressão de cargas e evolução do peso.",
+        content:
+          "Diário pessoal de musculação: fichas, registro de treinos, progressão de cargas e evolução do peso.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -143,6 +144,8 @@ function RootComponent() {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      // Saiu da conta: a cópia dos dados não fica no aparelho.
+      if (event === "SIGNED_OUT") clearCaches();
       void router.invalidate();
       if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
     });

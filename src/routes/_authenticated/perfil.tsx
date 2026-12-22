@@ -5,10 +5,24 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CommitmentDialog, ConfirmDialog, FormDialog } from "@/components/dialogs";
 import { btnPrimary, btnSecondary, Card, Field, iconBtn, PageHeader, Stat } from "@/components/mt";
-import { useAchievements, useAction, useCommitments, useGoals, useProfile, useWeights } from "@/hooks/use-app-data";
+import {
+  useAchievements,
+  useAction,
+  useCommitments,
+  useGoals,
+  useProfile,
+  useWeights,
+} from "@/hooks/use-app-data";
 import { supabase } from "@/integrations/supabase/client";
 import { ageOn, daysUntil, goalForWeek, splitCommitments, weekStart } from "@/lib/calc";
-import { deleteCommitment, saveProfile, saveRunGoal, saveWeeklyGoal, saveWeight, type Commitment } from "@/lib/data";
+import {
+  deleteCommitment,
+  saveProfile,
+  saveRunGoal,
+  saveWeeklyGoal,
+  saveWeight,
+  type Commitment,
+} from "@/lib/data";
 import { runGoalForWeek } from "@/lib/runs";
 import { deleteMyAccount } from "@/lib/account.functions";
 import { callName, fmtDayLong, fmtNum, parseDecimal, todayStr } from "@/lib/format";
@@ -32,7 +46,10 @@ function Perfil() {
   const today = todayStr();
   const currentGoal = goalForWeek(goals, today);
   const { upcoming, past } = splitCommitments(commitments, today);
-  const [dialog, setDialog] = useState<{ open: boolean; entry: Commitment | null }>({ open: false, entry: null });
+  const [dialog, setDialog] = useState<{ open: boolean; entry: Commitment | null }>({
+    open: false,
+    entry: null,
+  });
   const [erasing, setErasing] = useState(false);
   const [removing, setRemoving] = useState<Commitment | null>(null);
   const del = useAction(deleteCommitment, ["commitments"], { success: "Evento excluído." });
@@ -42,11 +59,26 @@ function Perfil() {
   const achievements = useAchievements();
   const [birth, setBirth] = useState(profile.birth_date ?? "");
   const age = profile.birth_date ? ageOn(profile.birth_date, today) : profile.age;
-  const [height, setHeight] = useState(profile.height_cm === null ? "" : fmtNum(profile.height_cm, 1));
+  const [height, setHeight] = useState(
+    profile.height_cm === null ? "" : fmtNum(profile.height_cm, 1),
+  );
   const [weight, setWeight] = useState(current ? fmtNum(current.weight_kg) : "");
   const [goal, setGoal] = useState(String(currentGoal));
   const currentKm = runGoalForWeek(profile.run_goals, today);
   const [kmGoal, setKmGoal] = useState(currentKm ? fmtNum(currentKm, 1) : "");
+
+  // Os dados ficam travados até tocar em Editar, para não mudar nada sem querer.
+  const [editing, setEditing] = useState(false);
+  const cancel = () => {
+    setName(profile.full_name);
+    setNickname(profile.nickname);
+    setBirth(profile.birth_date ?? "");
+    setHeight(profile.height_cm === null ? "" : fmtNum(profile.height_cm, 1));
+    setWeight(current ? fmtNum(current.weight_kg) : "");
+    setGoal(String(currentGoal));
+    setKmGoal(currentKm ? fmtNum(currentKm, 1) : "");
+    setEditing(false);
+  };
 
   const save = useAction(
     async () => {
@@ -54,18 +86,25 @@ function Perfil() {
       const a = birth ? ageOn(birth, todayStr()) : profile.age;
       const h = parseDecimal(height);
       const kg = parseDecimal(weight);
-      await saveProfile({ full_name: name.trim(), nickname: nickname.trim(), age: a, height_cm: h, birth_date: birth || null });
+      await saveProfile({
+        full_name: name.trim(),
+        nickname: nickname.trim(),
+        age: a,
+        height_cm: h,
+        birth_date: birth || null,
+      });
       // Um peso diferente vira uma nova pesagem de hoje; as anteriores ficam no histórico.
       if (kg !== null && kg !== current?.weight_kg) await saveWeight({ date: todayStr(), kg });
       // A nova meta vale a partir desta semana; as semanas anteriores mantêm a meta que tinham.
       const g = Number(goal);
-      if (g !== currentGoal || goals.length === 0) await saveWeeklyGoal({ weekStart: weekStart(todayStr()), goal: g });
+      if (g !== currentGoal || goals.length === 0)
+        await saveWeeklyGoal({ weekStart: weekStart(todayStr()), goal: g });
       // Meta de km segue a mesma regra: vale desta semana em diante.
       const k = kmGoal.trim() ? parseDecimal(kmGoal) : null;
       if (k !== currentKm) await saveRunGoal({ weekStart: weekStart(todayStr()), km: k });
     },
     ["profile", "weights", "goals"],
-    { success: "Perfil atualizado." },
+    { success: "Perfil atualizado.", onDone: () => setEditing(false) },
   );
 
   const submit = (e: FormEvent) => {
@@ -74,13 +113,18 @@ function Perfil() {
     const h = parseDecimal(height);
     const kg = parseDecimal(weight);
     if (!name.trim()) return void toast.error("Informe seu nome.");
-    if (a !== null && (a < 10 || a > 120)) return void toast.error("Informe uma data de nascimento válida.");
-    if (height.trim() && (h === null || h < 80 || h > 260)) return void toast.error("Informe a altura em centímetros, por exemplo 178.");
-    if (weight.trim() && (kg === null || kg <= 0 || kg > 500)) return void toast.error("Informe um peso válido, por exemplo 78,5.");
+    if (a !== null && (a < 10 || a > 120))
+      return void toast.error("Informe uma data de nascimento válida.");
+    if (height.trim() && (h === null || h < 80 || h > 260))
+      return void toast.error("Informe a altura em centímetros, por exemplo 178.");
+    if (weight.trim() && (kg === null || kg <= 0 || kg > 500))
+      return void toast.error("Informe um peso válido, por exemplo 78,5.");
     const g = Number(goal);
-    if (!goal.trim() || !Number.isInteger(g) || g < 1 || g > 14) return void toast.error("Informe a meta semanal em treinos, de 1 a 14.");
+    if (!goal.trim() || !Number.isInteger(g) || g < 1 || g > 14)
+      return void toast.error("Informe a meta semanal em treinos, de 1 a 14.");
     const k = parseDecimal(kmGoal);
-    if (kmGoal.trim() && (k === null || k <= 0 || k > 500)) return void toast.error("Informe a meta de corrida em km por semana, por exemplo 20.");
+    if (kmGoal.trim() && (k === null || k <= 0 || k > 500))
+      return void toast.error("Informe a meta de corrida em km por semana, por exemplo 20.");
     save.mutate(undefined);
   };
 
@@ -100,28 +144,46 @@ function Perfil() {
         <p className="truncate text-muted-foreground">{user.email}</p>
         <div className="mt-4 grid grid-cols-3 gap-2">
           <Stat label="Idade" value={age ?? "—"} sub={age ? "anos" : undefined} />
-          <Stat label="Altura" value={profile.height_cm === null ? "—" : fmtNum(profile.height_cm, 1)} sub={profile.height_cm === null ? undefined : "cm"} />
-          <Stat label="Peso atual" value={current ? fmtNum(current.weight_kg) : "—"} sub={current ? "kg" : undefined} />
+          <Stat
+            label="Altura"
+            value={profile.height_cm === null ? "—" : fmtNum(profile.height_cm, 1)}
+            sub={profile.height_cm === null ? undefined : "cm"}
+          />
+          <Stat
+            label="Peso atual"
+            value={current ? fmtNum(current.weight_kg) : "—"}
+            sub={current ? "kg" : undefined}
+          />
         </div>
       </Card>
 
       <div className="mt-4 space-y-2">
-        <Link to="/conquistas" className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-card p-4">
+        <Link
+          to="/conquistas"
+          className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-card p-4"
+        >
           <Trophy className="size-5 text-primary" strokeWidth={1.5} />
           <span className="min-w-0">
             <span className="block font-semibold">Conquistas</span>
             <span className="block truncate text-sm text-muted-foreground">
-              Nível {achievements.level.level} • {achievements.unlockedCount} de {achievements.medals.length} medalhas
+              Nível {achievements.level.level} • {achievements.unlockedCount} de{" "}
+              {achievements.medals.length} medalhas
             </span>
           </span>
           <ChevronRight className="size-5 text-muted-foreground" />
         </Link>
-        <Link to="/peso" className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-card p-4">
+        <Link
+          to="/peso"
+          className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-card p-4"
+        >
           <Scale className="size-5 text-primary" strokeWidth={1.5} />
           <span className="font-semibold">Evolução do Peso</span>
           <ChevronRight className="size-5 text-muted-foreground" />
         </Link>
-        <Link to="/progressao" className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-card p-4">
+        <Link
+          to="/progressao"
+          className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-card p-4"
+        >
           <LineChart className="size-5 text-primary" strokeWidth={1.5} />
           <span className="font-semibold">Progressão de cargas</span>
           <ChevronRight className="size-5 text-muted-foreground" />
@@ -129,31 +191,81 @@ function Perfil() {
       </div>
 
       <form onSubmit={submit} className="mt-4 space-y-3" noValidate>
-        <h2 className="label-caps">Editar dados</h2>
-        <Field label="Nome completo" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoComplete="name" />
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Apelido" placeholder="Opcional" value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={30} autoComplete="nickname" />
-          <Field label="Nascimento" type="date" value={birth} max={today} onChange={(e) => setBirth(e.target.value)} />
-          <Field label="Altura (cm)" inputMode="decimal" value={height} onChange={(e) => setHeight(e.target.value)} maxLength={6} />
-          <Field label="Peso atual (kg)" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} maxLength={6} />
+        <h2 className="label-caps">Meus dados</h2>
+        <fieldset disabled={!editing} className="m-0 min-w-0 space-y-3 border-0 p-0">
           <Field
-            label="Treinos por semana"
-            inputMode="numeric"
-            value={goal}
-            onChange={(e) => setGoal(e.target.value.replace(/\D/g, "").slice(0, 2))}
+            label="Nome completo"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={100}
+            autoComplete="name"
           />
-          <Field
-            id="meta-km"
-            label="Km por semana"
-            inputMode="decimal"
-            placeholder="Sem meta"
-            value={kmGoal}
-            onChange={(e) => setKmGoal(e.target.value.replace(/[^\d.,]/g, "").slice(0, 5))}
-          />
-        </div>
-        <button type="submit" className={btnPrimary} disabled={save.isPending}>
-          {save.isPending ? "Salvando…" : "Salvar"}
-        </button>
+          <div className="grid grid-cols-2 gap-3">
+            <Field
+              label="Apelido"
+              placeholder="Opcional"
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              maxLength={30}
+              autoComplete="nickname"
+            />
+            <Field
+              label="Nascimento"
+              type="date"
+              value={birth}
+              max={today}
+              onChange={(e) => setBirth(e.target.value)}
+            />
+            <Field
+              label="Altura (cm)"
+              inputMode="decimal"
+              value={height}
+              onChange={(e) => setHeight(e.target.value)}
+              maxLength={6}
+            />
+            <Field
+              label="Peso atual (kg)"
+              inputMode="decimal"
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+              maxLength={6}
+            />
+            <Field
+              label="Treinos por semana"
+              inputMode="numeric"
+              value={goal}
+              onChange={(e) => setGoal(e.target.value.replace(/\D/g, "").slice(0, 2))}
+            />
+            <Field
+              id="meta-km"
+              label="Km por semana"
+              inputMode="decimal"
+              placeholder="Sem meta"
+              value={kmGoal}
+              onChange={(e) => setKmGoal(e.target.value.replace(/[^\d.,]/g, "").slice(0, 5))}
+            />
+          </div>
+        </fieldset>
+        {editing ? (
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2">
+            <button
+              type="button"
+              className={btnSecondary}
+              disabled={save.isPending}
+              onClick={cancel}
+            >
+              Cancelar
+            </button>
+            <button type="submit" className={btnPrimary} disabled={save.isPending}>
+              {save.isPending ? "Salvando…" : "Salvar"}
+            </button>
+          </div>
+        ) : (
+          <button type="button" className={btnSecondary} onClick={() => setEditing(true)}>
+            <Pencil className="size-4" strokeWidth={1.75} />
+            Editar
+          </button>
+        )}
       </form>
 
       <section id="compromissos" className="mt-6 scroll-mt-4">
@@ -171,14 +283,32 @@ function Perfil() {
         {commitments.length === 0 ? (
           <Card className="mt-3">
             <p className="font-semibold">Nenhum evento cadastrado.</p>
-            <p className="mt-1 text-sm text-muted-foreground">Adicione sua próxima prova para acompanhar a contagem regressiva no Início.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Adicione sua próxima prova para acompanhar a contagem regressiva no Início.
+            </p>
           </Card>
         ) : null}
-        <CommitmentList title="Próximos eventos" items={upcoming} today={today} onEdit={(c) => setDialog({ open: true, entry: c })} onRemove={setRemoving} />
-        <CommitmentList title="Eventos realizados" items={past} today={today} onEdit={(c) => setDialog({ open: true, entry: c })} onRemove={setRemoving} />
+        <CommitmentList
+          title="Próximos eventos"
+          items={upcoming}
+          today={today}
+          onEdit={(c) => setDialog({ open: true, entry: c })}
+          onRemove={setRemoving}
+        />
+        <CommitmentList
+          title="Eventos realizados"
+          items={past}
+          today={today}
+          onEdit={(c) => setDialog({ open: true, entry: c })}
+          onRemove={setRemoving}
+        />
       </section>
 
-      <CommitmentDialog open={dialog.open} entry={dialog.entry} onOpenChange={(open) => setDialog((d) => ({ ...d, open }))} />
+      <CommitmentDialog
+        open={dialog.open}
+        entry={dialog.entry}
+        onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
+      />
       <ConfirmDialog
         open={!!removing}
         onOpenChange={() => setRemoving(null)}
@@ -191,10 +321,19 @@ function Perfil() {
         <LogOut className="size-4" strokeWidth={1.75} />
         Sair da conta
       </button>
-      <button type="button" className="mx-auto mt-2 block min-h-11 px-4 text-sm text-subtle" onClick={() => setErasing(true)}>
+      <button
+        type="button"
+        className="mx-auto mt-2 block min-h-11 px-4 text-sm text-subtle"
+        onClick={() => setErasing(true)}
+      >
         Excluir conta
       </button>
-      <FormDialog open={erasing} onOpenChange={setErasing} title="Excluir conta" description="Apaga a conta e todos os registros, sem volta.">
+      <FormDialog
+        open={erasing}
+        onOpenChange={setErasing}
+        title="Excluir conta"
+        description="Apaga a conta e todos os registros, sem volta."
+      >
         {erasing ? <EraseForm userId={user.id} onDone={signOut} /> : null}
       </FormDialog>
     </div>
@@ -215,14 +354,16 @@ function EraseForm({ userId, onDone }: { userId: string; onDone: () => Promise<v
       setBusy(false);
       return void toast.error("Não foi possível excluir a conta. Tente de novo.");
     }
-    for (const k of Object.keys(localStorage)) if (k.startsWith("mt:") && k.includes(userId)) localStorage.removeItem(k);
+    for (const k of Object.keys(localStorage))
+      if (k.startsWith("mt:") && k.includes(userId)) localStorage.removeItem(k);
     await onDone();
     toast.success("Conta excluída.");
   };
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        Treinos, corridas, alimentação, peso e medalhas são apagados para sempre. Não dá para recuperar.
+        Treinos, corridas, alimentação, peso e medalhas são apagados para sempre. Não dá para
+        recuperar.
       </p>
       <Field
         label="Escreva EXCLUIR para confirmar"
@@ -263,14 +404,21 @@ function CommitmentList({
         {items.map((c) => {
           const days = daysUntil(c.event_date, today);
           return (
-            <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 rounded-2xl bg-card py-3 pr-1 pl-5">
+            <li
+              key={c.id}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 rounded-2xl bg-card py-3 pr-1 pl-5"
+            >
               <div className="min-w-0">
                 <p className="font-semibold break-words">{c.name}</p>
                 <p className="text-sm text-muted-foreground">
                   {fmtDayLong(c.event_date)}
                   {c.distance ? ` • ${c.distance}` : ""}
                 </p>
-                {c.personal_goal ? <p className="mt-0.5 text-sm break-words text-muted-foreground">Objetivo: {c.personal_goal}</p> : null}
+                {c.personal_goal ? (
+                  <p className="mt-0.5 text-sm break-words text-muted-foreground">
+                    Objetivo: {c.personal_goal}
+                  </p>
+                ) : null}
                 {days >= 0 ? (
                   <p className="mt-1 text-sm font-semibold text-primary">
                     {days === 0 ? "É hoje!" : days === 1 ? "Falta 1 dia" : `Faltam ${days} dias`}
@@ -278,10 +426,20 @@ function CommitmentList({
                 ) : null}
               </div>
               <div className="flex">
-                <button type="button" aria-label={`Editar ${c.name}`} className={iconBtn} onClick={() => onEdit(c)}>
+                <button
+                  type="button"
+                  aria-label={`Editar ${c.name}`}
+                  className={iconBtn}
+                  onClick={() => onEdit(c)}
+                >
                   <Pencil className="size-4" strokeWidth={1.75} />
                 </button>
-                <button type="button" aria-label={`Excluir ${c.name}`} className={iconBtn} onClick={() => onRemove(c)}>
+                <button
+                  type="button"
+                  aria-label={`Excluir ${c.name}`}
+                  className={iconBtn}
+                  onClick={() => onRemove(c)}
+                >
                   <Trash2 className="size-4" strokeWidth={1.75} />
                 </button>
               </div>

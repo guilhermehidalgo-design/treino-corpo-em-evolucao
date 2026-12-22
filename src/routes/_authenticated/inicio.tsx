@@ -1,5 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, Dumbbell, Flag, LineChart, Scale, Trophy, type LucideIcon } from "lucide-react";
+import {
+  ChevronRight,
+  Dumbbell,
+  Flag,
+  LineChart,
+  Scale,
+  Trophy,
+  type LucideIcon,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { FormDialog } from "@/components/dialogs";
 import { Sparkline } from "@/components/line-chart";
@@ -10,7 +18,16 @@ import { Runner } from "@/components/icons";
 import { SummaryCard } from "@/components/summary-card";
 import { TrainPicker } from "@/components/train-picker";
 import { LevelHero, Ring } from "@/components/level";
-import { useAchievements, useCommitments, useGoals, useHistory, useProfile, useRuns, useWeights, useWorkouts } from "@/hooks/use-app-data";
+import {
+  useAchievements,
+  useCommitments,
+  useGoals,
+  useHistory,
+  useProfile,
+  useRuns,
+  useWeights,
+  useWorkouts,
+} from "@/hooks/use-app-data";
 import { useClock } from "@/hooks/use-clock";
 import type { Workout } from "@/lib/data";
 import { fmtDuration, fmtHours, runsBetween, totals, weekKm, type Run } from "@/lib/runs";
@@ -25,7 +42,18 @@ import {
   weekStreaks,
 } from "@/lib/calc";
 import { groupByDate, sumTotals, workoutTotals } from "@/lib/derive";
-import { callName, addDaysStr, dayStr, fmtDayMonth, fmtKg, fmtNum, fmtShort, fmtSigned, parseDay, todayStr } from "@/lib/format";
+import {
+  callName,
+  addDaysStr,
+  dayStr,
+  fmtDayMonth,
+  fmtKg,
+  fmtNum,
+  fmtShort,
+  fmtSigned,
+  parseDay,
+  todayStr,
+} from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 
@@ -73,7 +101,6 @@ function GoalTile({
   percent,
   highlight,
   value,
-  unit,
   lines,
 }: {
   icon: LucideIcon;
@@ -82,24 +109,28 @@ function GoalTile({
   /** Primeira linha em verde. */
   highlight: boolean;
   value: React.ReactNode;
-  unit?: string;
   lines: string[];
 }) {
   return (
     <Card className="flex h-full items-center gap-2.5 p-3">
       <Ring percent={percent} className="size-14">
-        <p className="text-base font-extrabold tabular-nums">{value}</p>
-        {unit ? <p className="mt-0.5 text-[10px] text-muted-foreground">{unit}</p> : null}
+        <p className="text-lg font-extrabold tabular-nums">{value}</p>
       </Ring>
       <div className="min-w-0 flex-1">
         <p className="flex items-center justify-between gap-1">
           <span className="text-sm font-semibold">{title}</span>
-          <Icon className="hidden size-4 shrink-0 text-primary min-[380px]:block" strokeWidth={1.75} />
+          <Icon
+            className="hidden size-4 shrink-0 text-primary min-[380px]:block"
+            strokeWidth={1.75}
+          />
         </p>
         {lines.map((l, i) => (
           <p
             key={l}
-            className={cn("mt-0.5 text-xs leading-tight tracking-tight", highlight && i === 0 ? "font-semibold text-primary" : "text-muted-foreground")}
+            className={cn(
+              "mt-0.5 text-xs leading-tight tracking-tight",
+              highlight && i === 0 ? "font-semibold text-primary" : "text-muted-foreground",
+            )}
           >
             {l}
           </p>
@@ -123,7 +154,6 @@ function RunWeek() {
       percent={w.percent}
       highlight={w.reached || !w.goal}
       value={n(w.km)}
-      unit={w.goal ? `de ${n(w.goal)}` : "km"}
       lines={[
         !w.goal ? "Definir meta" : w.reached ? "Meta batida!" : `Faltam ${n(w.goal - w.km)} km`,
         ...(monthSeconds ? [`${fmtHours(monthSeconds)} no mês`] : []),
@@ -165,8 +195,13 @@ function Inicio() {
     const week = weekIndex(today);
     const all = [...history.values()];
     const featured =
-      (profile.last_progress_exercise_key ? history.get(profile.last_progress_exercise_key) : undefined) ??
-      all.reduce<(typeof all)[number] | undefined>((b, h) => (!b || h.sessions.length > b.sessions.length ? h : b), undefined);
+      (profile.last_progress_exercise_key
+        ? history.get(profile.last_progress_exercise_key)
+        : undefined) ??
+      all.reduce<(typeof all)[number] | undefined>(
+        (b, h) => (!b || h.sessions.length > b.sessions.length ? h : b),
+        undefined,
+      );
     const since = addDaysStr(today, -30);
     const records: { key: string; name: string; weight: number; date: string }[] = [];
     for (const h of all) {
@@ -174,7 +209,12 @@ function Inicio() {
         const s = h.sessions[i];
         if (!s || s.date < since) break;
         if (isLoadRecord(h.sessions, i)) {
-          records.push({ key: h.key, name: h.name, weight: sessionMetrics(s.sets)?.maxLoad ?? 0, date: s.date });
+          records.push({
+            key: h.key,
+            name: h.name,
+            weight: sessionMetrics(s.sets)?.maxLoad ?? 0,
+            date: s.date,
+          });
           break;
         }
       }
@@ -185,7 +225,10 @@ function Inicio() {
       prevMonth,
       totalSets: sumTotals(workouts).sets,
       weekCount: workouts.filter((w) => weekIndex(w.workout_date) === week).length,
-      streak: weekStreaks(workouts.map((w) => w.workout_date), today),
+      streak: weekStreaks(
+        workouts.map((w) => w.workout_date),
+        today,
+      ),
       featured,
       records: records.slice(0, 3),
       byDate: groupByDate(workouts),
@@ -210,7 +253,11 @@ function Inicio() {
     const [only] = list;
     if (list.length + dayRuns.length > 1) setDay(date);
     else if (only) void navigate({ to: "/historico/$treinoId", params: { treinoId: only.id } });
-    else void navigate({ to: "/corrida", search: { aba: "calendario", mes: date.slice(0, 7), dia: date } });
+    else
+      void navigate({
+        to: "/corrida",
+        search: { aba: "calendario", mes: date.slice(0, 7), dia: date },
+      });
   };
 
   return (
@@ -218,7 +265,9 @@ function Inicio() {
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pt-2">
         <div>
           <p className="text-2xl leading-none font-extrabold tracking-tight">EVOLUA</p>
-          <p className="mt-1 text-xs tracking-[0.12em] text-muted-foreground">UMA VIDA EM MOVIMENTO</p>
+          <p className="mt-1 text-xs tracking-[0.12em] text-muted-foreground">
+            UMA VIDA EM MOVIMENTO
+          </p>
         </div>
         <Link
           to="/progressao"
@@ -234,7 +283,6 @@ function Inicio() {
           {period}
           {name ? `, ${name}` : ""}.
         </h1>
-        <p className="text-sm text-muted-foreground">Vamos evoluir?</p>
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5">
@@ -250,9 +298,10 @@ function Inicio() {
             percent={goal.percent}
             highlight={goal.reached}
             value={goal.done}
-            unit={`de ${goal.goal}`}
             lines={[
-              goal.reached ? "Meta batida!" : `${goal.remaining === 1 ? "Falta" : "Faltam"} ${goal.remaining}`,
+              goal.reached
+                ? "Meta batida!"
+                : `${goal.remaining === 1 ? "Falta" : "Faltam"} ${goal.remaining}`,
               "na semana",
             ]}
           />
@@ -273,13 +322,16 @@ function Inicio() {
             <span className="min-w-0">
               <span className="block truncate font-semibold">{last.template_name}</span>
               <span className="block truncate text-xs text-muted-foreground">
-                Último treino • {fmtDayMonth(last.workout_date)} • {workoutTotals(last).exercises} exercícios
+                Último treino • {fmtDayMonth(last.workout_date)} • {workoutTotals(last).exercises}{" "}
+                exercícios
               </span>
             </span>
             <ChevronRight className="size-4 text-muted-foreground" />
           </Link>
         ) : (
-          <p className="text-sm text-muted-foreground">Seu último treino de musculação aparece aqui.</p>
+          <p className="text-sm text-muted-foreground">
+            Seu último treino de musculação aparece aqui.
+          </p>
         )}
         <dl className="mt-3 grid grid-cols-3 divide-x divide-border border-t border-border pt-3 text-center">
           <WeekStat value={d.month.workouts} label="treinos no mês" />
@@ -309,7 +361,9 @@ function Inicio() {
                 <>
                   {fmtSigned(current.weight_kg - previous.weight_kg)} kg desde a última
                   {first && first.id !== previous.id ? (
-                    <span className="block">{fmtSigned(current.weight_kg - first.weight_kg)} kg desde o início</span>
+                    <span className="block">
+                      {fmtSigned(current.weight_kg - first.weight_kg)} kg desde o início
+                    </span>
                   ) : null}
                 </>
               )
@@ -363,26 +417,39 @@ function Inicio() {
               <div className="min-w-0">
                 <p className="truncate text-muted-foreground">{d.featured.name}</p>
                 <p className="text-2xl font-bold">
-                  {fmtKg(sessionMetrics(d.featured.sessions[d.featured.sessions.length - 1]?.sets ?? [])?.maxLoad ?? 0)}
+                  {fmtKg(
+                    sessionMetrics(d.featured.sessions[d.featured.sessions.length - 1]?.sets ?? [])
+                      ?.maxLoad ?? 0,
+                  )}
                 </p>
               </div>
               <p className="text-xs text-muted-foreground">maior carga por treino</p>
             </div>
-            <Sparkline values={d.featured.sessions.map((s) => sessionMetrics(s.sets)?.maxLoad ?? 0)} />
+            <Sparkline
+              values={d.featured.sessions.map((s) => sessionMetrics(s.sets)?.maxLoad ?? 0)}
+            />
           </Link>
         ) : (
-          <p className="mt-1.5 text-sm text-muted-foreground">O gráfico aparece depois do seu primeiro treino.</p>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            O gráfico aparece depois do seu primeiro treino.
+          </p>
         )}
         {d.records.length > 0 ? (
           <div className="mt-4 border-t border-border pt-4">
-            <p className="text-sm font-medium text-muted-foreground">Recordes nos últimos 30 dias</p>
+            <p className="text-sm font-medium text-muted-foreground">
+              Recordes nos últimos 30 dias
+            </p>
             <ul className="mt-2 space-y-2">
               {d.records.map((r) => (
-                <li key={r.key} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+                <li
+                  key={r.key}
+                  className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2"
+                >
                   <Trophy className="size-4 text-primary" strokeWidth={1.75} />
                   <span className="truncate">{r.name}</span>
                   <span className="text-sm text-muted-foreground">
-                    <span className="font-semibold text-foreground">{fmtKg(r.weight)}</span> • {fmtShort(r.date)}
+                    <span className="font-semibold text-foreground">{fmtKg(r.weight)}</span> •{" "}
+                    {fmtShort(r.date)}
                   </span>
                 </li>
               ))}
@@ -394,7 +461,11 @@ function Inicio() {
       <SummaryCard
         month={
           <div className="mt-2 -mb-2 divide-y divide-border">
-            <MonthRow label="Treinos realizados" cur={d.month.workouts} prev={d.prevMonth.workouts} />
+            <MonthRow
+              label="Treinos realizados"
+              cur={d.month.workouts}
+              prev={d.prevMonth.workouts}
+            />
             <MonthRow label="Séries realizadas" cur={d.month.sets} prev={d.prevMonth.sets} />
             <MonthRow label="Volume" cur={d.month.volume} prev={d.prevMonth.volume} unit=" kg" />
           </div>
@@ -415,8 +486,19 @@ function Inicio() {
 }
 
 /** Treinos e corridas de um dia do calendário. */
-function DayDialog({ date, workouts, runs, onClose }: { date: string | null; workouts: Workout[]; runs: Run[]; onClose: () => void }) {
-  const row = "grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl bg-secondary/60 px-4 py-2.5 active:bg-secondary";
+function DayDialog({
+  date,
+  workouts,
+  runs,
+  onClose,
+}: {
+  date: string | null;
+  workouts: Workout[];
+  runs: Run[];
+  onClose: () => void;
+}) {
+  const row =
+    "grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl bg-secondary/60 px-4 py-2.5 active:bg-secondary";
   return (
     <FormDialog
       open={!!date}
@@ -430,13 +512,20 @@ function DayDialog({ date, workouts, runs, onClose }: { date: string | null; wor
             <Dumbbell className="size-5 text-primary" strokeWidth={1.75} />
             <span className="min-w-0">
               <span className="block truncate font-semibold">{w.template_name}</span>
-              <span className="block text-xs text-muted-foreground">{workoutTotals(w).sets} séries</span>
+              <span className="block text-xs text-muted-foreground">
+                {workoutTotals(w).sets} séries
+              </span>
             </span>
             <ChevronRight className="size-4 text-muted-foreground" />
           </Link>
         ))}
         {runs.map((r) => (
-          <Link key={r.id} to="/corrida" search={{ aba: "calendario", mes: r.date.slice(0, 7), dia: r.date }} className={row}>
+          <Link
+            key={r.id}
+            to="/corrida"
+            search={{ aba: "calendario", mes: r.date.slice(0, 7), dia: r.date }}
+            className={row}
+          >
             <Runner className="size-5" strokeWidth={1.75} />
             <span className="min-w-0">
               <span className="block truncate font-semibold">{r.title}</span>
@@ -452,7 +541,17 @@ function DayDialog({ date, workouts, runs, onClose }: { date: string | null; wor
   );
 }
 
-function MonthRow({ label, cur, prev, unit = "" }: { label: string; cur: number; prev: number; unit?: string }) {
+function MonthRow({
+  label,
+  cur,
+  prev,
+  unit = "",
+}: {
+  label: string;
+  cur: number;
+  prev: number;
+  unit?: string;
+}) {
   const diff = cur - prev;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-2.5">
@@ -487,7 +586,15 @@ function LevelCard() {
   );
 }
 
-function WeekStat({ value, label, sub }: { value: number; label: string; sub?: string | undefined }) {
+function WeekStat({
+  value,
+  label,
+  sub,
+}: {
+  value: number;
+  label: string;
+  sub?: string | undefined;
+}) {
   return (
     <div className="flex min-w-0 flex-col-reverse justify-end px-1">
       <dt className="mt-0.5 text-xs leading-tight text-muted-foreground">

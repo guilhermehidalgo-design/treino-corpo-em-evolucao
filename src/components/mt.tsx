@@ -18,10 +18,10 @@ export function Card({ className, ...p }: ComponentProps<"div">) {
 
 // Campo com o nome dentro do quadro, alinhado com o texto digitado.
 export const fieldBox =
-  "block min-w-0 cursor-text rounded-xl bg-secondary px-4 pt-2 pb-2 transition-shadow duration-200 focus-within:ring-2 focus-within:ring-primary";
+  "block min-w-0 cursor-text rounded-xl bg-secondary px-4 pt-2 pb-2 transition-shadow duration-200 focus-within:ring-2 focus-within:ring-primary has-[input:disabled]:cursor-default has-[input:disabled]:bg-secondary/50";
 export const fieldLabel = "block truncate text-xs leading-4 text-muted-foreground";
 export const fieldInput =
-  "block h-7 w-full min-w-0 appearance-none bg-transparent p-0 text-left text-base font-semibold text-foreground placeholder:font-normal placeholder:text-muted-foreground/50 outline-hidden";
+  "block h-7 w-full min-w-0 appearance-none bg-transparent p-0 text-left text-base font-semibold text-foreground placeholder:font-normal placeholder:text-muted-foreground/50 outline-hidden disabled:opacity-100 [&:disabled:not(:placeholder-shown)]:[-webkit-text-fill-color:var(--foreground)]";
 
 export function Field({ label, className, ...p }: ComponentProps<"input"> & { label: string }) {
   return (
@@ -37,7 +37,15 @@ export function toneOf(n: number): Tone {
   return n > 0.0001 ? "up" : n < -0.0001 ? "down" : "flat";
 }
 /** Selo de variação: verde para aumento, cinza para igual, cinza claro para queda (sem vermelho). */
-export function DeltaBadge({ tone = "up", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
+export function DeltaBadge({
+  tone = "up",
+  children,
+  className,
+}: {
+  tone?: Tone;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <span
       className={cn(
@@ -68,12 +76,25 @@ export function Chip({ active, className, ...p }: ComponentProps<"button"> & { a
   );
 }
 
-export function PageHeader({ title, back = true, right }: { title: string; back?: boolean; right?: ReactNode }) {
+export function PageHeader({
+  title,
+  back = true,
+  right,
+}: {
+  title: string;
+  back?: boolean;
+  right?: ReactNode;
+}) {
   const router = useRouter();
   return (
     <header className="grid grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(2.75rem,1fr)] items-center pt-1.5 pb-3">
       {back ? (
-        <button type="button" aria-label="Voltar" className={cn(iconBtn, "-ml-2")} onClick={() => router.history.back()}>
+        <button
+          type="button"
+          aria-label="Voltar"
+          className={cn(iconBtn, "-ml-2")}
+          onClick={() => router.history.back()}
+        >
           <ArrowLeft className="size-5" strokeWidth={1.75} />
         </button>
       ) : (
@@ -85,7 +106,15 @@ export function PageHeader({ title, back = true, right }: { title: string; back?
   );
 }
 
-export function EmptyState({ title, text, action }: { title: string; text: string; action?: ReactNode }) {
+export function EmptyState({
+  title,
+  text,
+  action,
+}: {
+  title: string;
+  text: string;
+  action?: ReactNode;
+}) {
   return (
     <Card className="flex flex-col items-center gap-2 py-7 text-center">
       <p className="text-lg font-semibold">{title}</p>

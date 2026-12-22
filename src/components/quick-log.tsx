@@ -48,7 +48,12 @@ function CardHead({
     <div className="flex items-center gap-2">
       <Link to={to} className="-m-2 flex min-w-0 flex-1 items-center gap-2 rounded-xl p-2">
         <span className="card-title truncate">{title}</span>
-        {total > 0 ? (
+        {total > 0 && done >= total ? (
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
+            <Check className="size-3" strokeWidth={3.5} />
+            Concluída
+          </span>
+        ) : total > 0 ? (
           <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
             {done} de {total}
           </span>
@@ -60,17 +65,9 @@ function CardHead({
   );
 }
 
-/** Quando tudo do dia foi registrado o card fica verde, mantendo as marcações; volta ao normal quando vira o dia. */
+/** Quando tudo do dia foi registrado o card ganha borda verde e o selo "Concluída", mantendo as marcações;
+ * volta ao normal quando vira o dia. */
 const doneCard = "ring-1 ring-primary ring-inset bg-primary-soft";
-
-function RoutineDone({ text }: { text: string }) {
-  return (
-    <div className="mt-1.5" role="status">
-      <p className="font-bold text-primary">Rotina concluída!</p>
-      <p className="mt-0.5 text-sm text-muted-foreground">{text}</p>
-    </div>
-  );
-}
 
 export function MealToday() {
   const { index } = useMealData();
@@ -81,7 +78,6 @@ export function MealToday() {
   return (
     <Card className={cn("pb-2", complete && doneCard)}>
       <CardHead to="/alimentacao" title="Alimentação" done={done} total={MEALS.length} />
-      {complete ? <RoutineDone text="Todas as refeições de hoje foram registradas." /> : null}
       <div className="mt-1.5 grid grid-cols-4">
         {MEALS.map((m) => (
           <MealButton key={m} date={today} meal={m} log={index.get(`${today}|${m}`)} />
@@ -213,9 +209,6 @@ export function SupplementToday() {
           ) : undefined
         }
       />
-      {complete ? (
-        <RoutineDone text="Todos os suplementos programados para hoje foram registrados." />
-      ) : null}
       {s.total === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">
           {supplements.some((x) => !x.deleted_on)

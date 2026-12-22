@@ -1,4 +1,11 @@
-import { createFileRoute, Link, Outlet, redirect, useRouter, useRouterState } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  redirect,
+  useRouter,
+  useRouterState,
+} from "@tanstack/react-router";
 import { Dumbbell, Home, User, Utensils } from "lucide-react";
 import { lazy, Suspense, useEffect } from "react";
 import { AchievementToasts } from "@/components/achievement-toasts";
@@ -21,6 +28,7 @@ import {
   weightsQuery,
   trainingQuery,
 } from "@/lib/data";
+import { keepCacheSaved, restoreCache } from "@/lib/cache";
 import { needsOnboarding } from "@/lib/onboarding";
 import { useShareRequest } from "@/lib/share";
 import { cn } from "@/lib/utils";
@@ -29,59 +37,81 @@ const loadShare = () => import("@/components/share-sheet");
 const ShareSheet = lazy(loadShare);
 
 let sessionChecked = false;
+let opened = false;
 
 /** Confere a sessão com o servidor uma vez por abertura do app, sem segurar a tela. */
 function checkSessionOnce() {
   if (sessionChecked) return;
   sessionChecked = true;
   void supabase.auth.getUser().then(({ error }) => {
-    if (error?.status === 401 || error?.status === 403) void supabase.auth.signOut({ scope: "local" });
+    if (error?.status === 401 || error?.status === 403)
+      void supabase.auth.signOut({ scope: "local" });
   });
 }
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   // Roda a cada troca de tela: lê a sessão do aparelho, sem ir à internet. Quem protege os dados é o RLS.
-  beforeLoad: async () => {
+  beforeLoad: async ({ context: { queryClient } }) => {
     const { data } = await supabase.auth.getSession();
     const user = data.session?.user;
     if (!user) throw redirect({ to: "/auth" });
     checkSessionOnce();
+    // Abre com a cópia guardada no aparelho; a internet só atualiza por trás.
+    restoreCache(queryClient, user.id);
     return { user: { id: user.id, email: user.email ?? "" } };
   },
-  // Todas as telas leem deste mesmo conjunto de dados já carregado.
-  loader: ({ context: { queryClient } }) =>
-    Promise.all([
-      queryClient.ensureQueryData(trainingQuery),
-      queryClient.ensureQueryData(templatesQuery),
-      queryClient.ensureQueryData(exercisesQuery),
-      queryClient.ensureQueryData(weightsQuery),
-      queryClient.ensureQueryData(profileQuery),
-      queryClient.ensureQueryData(goalsQuery),
-      queryClient.ensureQueryData(commitmentsQuery),
-      queryClient.ensureQueryData(supplementsQuery),
-      queryClient.ensureQueryData(schedulesQuery),
-      queryClient.ensureQueryData(dosesQuery),
-      queryClient.ensureQueryData(mealsQuery),
-      queryClient.ensureQueryData(mealGoalsQuery),
-    ]).then(() => null),
+  // Todas as telas leem deste mesmo conjunto de dados. Com cópia guardada, a tela não espera:
+  // o que estiver desatualizado é buscado de novo em segundo plano.
+  loader: ({ context: { queryClient } }) => {
+    // Só na abertura: nas trocas de tela, cada tela atualiza o que usa.
+    const opening = !opened;
+    opened = true;
+    return Promise.all([
+      queryClient.ensureQueryData({ ...trainingQuery, revalidateIfStale: opening }),
+      queryClient.ensureQueryData({ ...templatesQuery, revalidateIfStale: opening }),
+      queryClient.ensureQueryData({ ...exercisesQuery, revalidateIfStale: opening }),
+      queryClient.ensureQueryData({ ...weightsQuery, revalidateIfStale: opening }),
+      queryClient.ensureQueryData({ ...profileQuery, revalidateIfStale: opening }),
+      queryClient.ensureQueryData({ ...goalsQuery, revalidateIfStale: opening }),
+      queryClient.ensureQueryData({ ...commitmentsQuery, revalidateIfStale: opening }),
+      queryClient.ensureQueryData({ ...supplementsQuery, revalidateIfStale: opening }),
+      queryClient.ensureQueryData({ ...schedulesQuery, revalidateIfStale: opening }),
+      queryClient.ensureQueryData({ ...dosesQuery, revalidateIfStale: opening }),
+      queryClient.ensureQueryData({ ...mealsQuery, revalidateIfStale: opening }),
+      queryClient.ensureQueryData({ ...mealGoalsQuery, revalidateIfStale: opening }),
+    ]).then(() => null);
+  },
   pendingComponent: () => (
-    <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">Carregando…</div>
+    <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
+      Carregando…
+    </div>
   ),
   component: AppLayout,
 });
 
 const TABS = [
   { to: "/inicio", label: "Início", icon: Home, match: ["/inicio", "/peso", "/progressao"] },
-  { to: "/treinos", label: "Treinos", icon: Dumbbell, match: ["/treinos", "/registrar", "/historico", "/editar-treino"] },
+  {
+    to: "/treinos",
+    label: "Treinos",
+    icon: Dumbbell,
+    match: ["/treinos", "/registrar", "/historico", "/editar-treino"],
+  },
   { to: "/corrida", label: "Corrida", icon: Runner, match: ["/corrida"] },
-  { to: "/alimentacao", label: "Nutrição", icon: Utensils, match: ["/alimentacao", "/suplementacao"] },
+  {
+    to: "/alimentacao",
+    label: "Nutrição",
+    icon: Utensils,
+    match: ["/alimentacao", "/suplementacao"],
+  },
   { to: "/perfil", label: "Perfil", icon: User, match: ["/perfil"] },
 ] as const;
 
 /** Primeiro acesso: o cadastro ocupa a tela até ser concluído; depois o app abre normalmente. */
 function AppLayout() {
-  const { user } = Route.useRouteContext();
+  const { user, queryClient } = Route.useRouteContext();
+  useEffect(() => keepCacheSaved(queryClient, user.id), [queryClient, user.id]);
   const profile = useProfile();
   const trainings = useWorkouts().length + useRuns().length;
   const first = needsOnboarding({
@@ -104,14 +134,17 @@ function AppShell() {
   useEffect(() => {
     const t = setTimeout(() => {
       for (const r of Object.values(router.routesById)) {
-        if (r.id.startsWith("/_authenticated/")) void router.loadRouteChunk(r)?.catch(() => undefined);
+        if (r.id.startsWith("/_authenticated/"))
+          void router.loadRouteChunk(r)?.catch(() => undefined);
       }
       void loadShare().catch(() => undefined);
     }, 300);
     return () => clearTimeout(t);
   }, [router]);
   // Durante o preenchimento do treino a barra dá lugar ao botão fixo de finalizar.
-  const filling = pathname.startsWith("/editar-treino") || (pathname.startsWith("/registrar") && search.includes("ficha="));
+  const filling =
+    pathname.startsWith("/editar-treino") ||
+    (pathname.startsWith("/registrar") && search.includes("ficha="));
 
   return (
     <div className="mx-auto min-h-dvh max-w-xl px-4 pt-1">
@@ -126,7 +159,10 @@ function AppShell() {
         </Suspense>
       ) : null}
       {filling ? null : (
-        <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-sm">
+        <nav
+          aria-label="Navegação principal"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-sm"
+        >
           <div className="safe-bottom mx-auto grid max-w-xl grid-cols-5 px-1 pt-1.5">
             {TABS.map((t) => {
               const active = t.match.some((m) => pathname.startsWith(m));
@@ -143,10 +179,7 @@ function AppShell() {
                   <span className="relative flex h-8 w-14 items-center justify-center">
                     <span
                       aria-hidden
-                      className={cn(
-                        "absolute inset-0 rounded-full",
-                        active && "bg-primary-soft",
-                      )}
+                      className={cn("absolute inset-0 rounded-full", active && "bg-primary-soft")}
                     />
                     <t.icon className="relative size-[22px]" strokeWidth={active ? 1.9 : 1.5} />
                   </span>
