@@ -22,7 +22,7 @@ import {
   type MealStatus,
 } from "@/lib/calc";
 import type { Supplement } from "@/lib/data";
-import { todayStr } from "@/lib/format";
+import { useClock } from "@/hooks/use-clock";
 import { cn } from "@/lib/utils";
 import { FormDialog } from "./dialogs";
 import { Card } from "./mt";
@@ -60,10 +60,26 @@ function CardHead({
   );
 }
 
+/** Substitui o card quando tudo do dia foi registrado; volta ao normal quando vira o dia. */
+function RoutineDone({ to, text }: { to: "/alimentacao" | "/suplementacao"; text: string }) {
+  return (
+    <Link
+      to={to}
+      className="block rounded-2xl border border-primary bg-primary-soft px-4 py-3.5"
+    >
+      <span className="block font-bold text-primary">Rotina concluída!</span>
+      <span className="mt-1 block text-sm text-muted-foreground">{text}</span>
+    </Link>
+  );
+}
+
 export function MealToday() {
   const { index } = useMealData();
-  const today = todayStr();
+  // Re-renderiza à meia-noite (e ao voltar para o app), trazendo o card normal de volta.
+  const today = useClock().split("|")[0] ?? "";
   const done = MEALS.filter((m) => index.get(`${today}|${m}`)?.status).length;
+  if (done === MEALS.length)
+    return <RoutineDone to="/alimentacao" text="Todas as refeições de hoje foram registradas." />;
   return (
     <Card className="pb-2">
       <CardHead to="/alimentacao" title="Alimentação" done={done} total={MEALS.length} />
@@ -172,10 +188,17 @@ function MealButton({
 export function SupplementToday() {
   const { supplements, versions, index } = useSupplementData();
   const all = useTakeDoses();
-  const today = todayStr();
+  const today = useClock().split("|")[0] ?? "";
   const doses = dosesForDay(supplements, versions, index, today, today);
   const s = summarizeDoses(doses);
   const pending = doses.filter((d) => d.status === "pending");
+  if (s.total > 0 && pending.length === 0)
+    return (
+      <RoutineDone
+        to="/suplementacao"
+        text="Todos os suplementos programados para hoje foram registrados."
+      />
+    );
   const takeAll = () =>
     all.mutate({ supplementIds: pending.map((d) => d.supplement.id), date: today });
   return (
