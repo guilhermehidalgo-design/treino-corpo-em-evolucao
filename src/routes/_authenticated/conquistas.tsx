@@ -66,7 +66,7 @@ export const Route = createFileRoute("/_authenticated/conquistas")({
   head: () =>
     pageHead(
       "Conquistas",
-      "Hall of Fame: medalhas, níveis, experiência, recordes e a sua jornada no My Training.",
+      "Hall of Fame: medalhas, níveis, experiência, recordes e a sua jornada no EVOLUA.",
     ),
   component: Conquistas,
 });

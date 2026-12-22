@@ -88,14 +88,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // Na tela de início do celular o app abre em tela cheia, com ícone e nome próprios.
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "My Training" },
+      { name: "apple-mobile-web-app-title", content: "EVOLUA" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black" },
-      { title: "My Training — Your Personal Performance" },
+      { title: "EVOLUA — UMA VIDA EM MOVIMENTO" },
       {
         name: "description",
         content: "Diário pessoal de musculação: fichas, registro de treinos, progressão de cargas e evolução do peso.",
       },
-      { property: "og:title", content: "My Training — Your Personal Performance" },
+      { property: "og:title", content: "EVOLUA — UMA VIDA EM MOVIMENTO" },
       {
         property: "og:description",
         content: "Diário pessoal de musculação: fichas, registro de treinos, progressão de cargas e evolução do peso.",

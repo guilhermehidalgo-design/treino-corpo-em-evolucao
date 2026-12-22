@@ -1,5 +1,5 @@
 export function pageHead(title: string, description: string) {
-  const t = `${title} — My Training`;
+  const t = `${title} — EVOLUA`;
   return {
     meta: [
       { title: t },

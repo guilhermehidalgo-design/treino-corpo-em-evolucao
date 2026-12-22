@@ -1,4 +1,4 @@
-// Conquistas, XP e níveis do My Training.
+// Conquistas, XP e níveis do EVOLUA.
 // Tudo é derivado dos registros reais (treinos, pesagens, refeições, doses): nada é guardado à parte.
 // Assim uma medalha nunca é dada duas vezes, e editar ou excluir um registro recalcula tudo sozinho.
 // Coberto por src/test/achievements.test.ts.
@@ -3056,7 +3056,7 @@ export const MAX_LEVEL_MEDAL = {
   name: "Hall of Fame Elite",
   rarity: "legendary" as Rarity,
   icon: "Crown",
-  description: "O reconhecimento máximo do My Training. Reservada a quem chegou ao nível 20.",
+  description: "O reconhecimento máximo do EVOLUA. Reservada a quem chegou ao nível 20.",
   condition: `Alcançar o nível 20 (${N(200000)} XP).`,
 };
 
@@ -3329,7 +3329,7 @@ function buildJourney(
       date: l.date,
       kind: "medalhas",
       title: l.level === 20 ? `Nível máximo: ${l.name}` : `Nível ${l.level}: ${l.name}`,
-      description: l.level === 20 ? "Você alcançou o topo do My Training." : "Você subiu de nível.",
+      description: l.level === 20 ? "Você alcançou o topo do EVOLUA." : "Você subiu de nível.",
       icon: l.level === 20 ? "Crown" : "ChevronsUp",
     });
 

@@ -6,9 +6,9 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "My Training — Your Personal Performance" },
+      { title: "EVOLUA — UMA VIDA EM MOVIMENTO" },
       { name: "description", content: "Seu diário pessoal de musculação e evolução corporal." },
-      { property: "og:title", content: "My Training — Your Personal Performance" },
+      { property: "og:title", content: "EVOLUA — UMA VIDA EM MOVIMENTO" },
       { property: "og:description", content: "Seu diário pessoal de musculação e evolução corporal." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -108,8 +108,8 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
 export function Logo({ className }: { className?: string }) {
   return (
     <div className={className}>
-      <p className="text-3xl leading-none font-extrabold tracking-tight">MY TRAINING</p>
-      <p className="mt-1.5 text-sm tracking-wide text-muted-foreground">YOUR PERSONAL PERFORMANCE</p>
+      <p className="text-3xl leading-none font-extrabold tracking-tight">EVOLUA</p>
+      <p className="mt-1.5 text-sm tracking-wide text-muted-foreground">UMA VIDA EM MOVIMENTO</p>
     </div>
   );
 }

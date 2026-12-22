@@ -8,10 +8,10 @@ import { authErrorMessage, MIN_PASSWORD } from "@/lib/auth-errors";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Nova senha — My Training" },
-      { name: "description", content: "Defina uma nova senha para a sua conta My Training." },
-      { property: "og:title", content: "Nova senha — My Training" },
-      { property: "og:description", content: "Defina uma nova senha para a sua conta My Training." },
+      { title: "Nova senha — EVOLUA" },
+      { name: "description", content: "Defina uma nova senha para a sua conta EVOLUA." },
+      { property: "og:title", content: "Nova senha — EVOLUA" },
+      { property: "og:description", content: "Defina uma nova senha para a sua conta EVOLUA." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },

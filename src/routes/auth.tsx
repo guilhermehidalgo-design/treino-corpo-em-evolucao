@@ -13,10 +13,10 @@ export const Route = createFileRoute("/auth")({
   },
   head: () => ({
     meta: [
-      { title: "Entrar — My Training" },
-      { name: "description", content: "Entre ou crie sua conta no My Training." },
-      { property: "og:title", content: "Entrar — My Training" },
-      { property: "og:description", content: "Entre ou crie sua conta no My Training." },
+      { title: "Entrar — EVOLUA" },
+      { name: "description", content: "Entre ou crie sua conta no EVOLUA." },
+      { property: "og:title", content: "Entrar — EVOLUA" },
+      { property: "og:description", content: "Entre ou crie sua conta no EVOLUA." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

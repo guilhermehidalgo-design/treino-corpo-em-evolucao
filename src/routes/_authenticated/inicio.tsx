@@ -217,8 +217,8 @@ function Inicio() {
     <div className="space-y-2.5">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pt-2">
         <div>
-          <p className="text-2xl leading-none font-extrabold tracking-tight">MY TRAINING</p>
-          <p className="mt-1 text-xs tracking-[0.12em] text-muted-foreground">YOUR PERSONAL PERFORMANCE</p>
+          <p className="text-2xl leading-none font-extrabold tracking-tight">EVOLUA</p>
+          <p className="mt-1 text-xs tracking-[0.12em] text-muted-foreground">UMA VIDA EM MOVIMENTO</p>
         </div>
         <Link
           to="/progressao"

@@ -1,4 +1,4 @@
-// Regras de cálculo do My Training. Funções puras, cobertas por src/test/calc.test.ts.
+// Regras de cálculo do EVOLUA. Funções puras, cobertas por src/test/calc.test.ts.
 
 export interface SetData {
   reps: number;

@@ -80,7 +80,7 @@ function Sheet({ request }: { request: ShareRequest }) {
         (b) =>
           !gone &&
           b &&
-          setFile(new File([b], `my-training-${card.file}.jpg`, { type: "image/jpeg" })),
+          setFile(new File([b], `evolua-${card.file}.jpg`, { type: "image/jpeg" })),
         "image/jpeg",
         0.92,
       );

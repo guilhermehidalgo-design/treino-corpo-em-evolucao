@@ -193,7 +193,7 @@ export function drawShare(
     const size = Math.min(card.art === "calendar" ? 560 : 820, start - TOP + 60);
     c.drawImage(art, SHARE_W - size * (card.art === "dumbbell" ? 0.86 : 1), TOP - 40, size, size);
   }
-  text("MY TRAINING", X, TOP + 36, 48, 800, fg);
+  text("EVOLUA", X, TOP + 36, 48, 800, fg);
   let y = start;
   for (const b of blocks) {
     b.draw(y);
