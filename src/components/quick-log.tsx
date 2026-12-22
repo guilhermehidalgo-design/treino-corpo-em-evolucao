@@ -60,16 +60,15 @@ function CardHead({
   );
 }
 
-/** Substitui o card quando tudo do dia foi registrado; volta ao normal quando vira o dia. */
-function RoutineDone({ to, text }: { to: "/alimentacao" | "/suplementacao"; text: string }) {
+/** Quando tudo do dia foi registrado o card fica verde, mantendo as marcações; volta ao normal quando vira o dia. */
+const doneCard = "ring-1 ring-primary ring-inset bg-primary-soft";
+
+function RoutineDone({ text }: { text: string }) {
   return (
-    <Link
-      to={to}
-      className="block rounded-2xl border border-primary bg-primary-soft px-4 py-3.5"
-    >
-      <span className="block font-bold text-primary">Rotina concluída!</span>
-      <span className="mt-1 block text-sm text-muted-foreground">{text}</span>
-    </Link>
+    <div className="mt-1.5" role="status">
+      <p className="font-bold text-primary">Rotina concluída!</p>
+      <p className="mt-0.5 text-sm text-muted-foreground">{text}</p>
+    </div>
   );
 }
 
@@ -78,11 +77,11 @@ export function MealToday() {
   // Re-renderiza à meia-noite (e ao voltar para o app), trazendo o card normal de volta.
   const today = useClock().split("|")[0] ?? "";
   const done = MEALS.filter((m) => index.get(`${today}|${m}`)?.status).length;
-  if (done === MEALS.length)
-    return <RoutineDone to="/alimentacao" text="Todas as refeições de hoje foram registradas." />;
+  const complete = done === MEALS.length;
   return (
-    <Card className="pb-2">
+    <Card className={cn("pb-2", complete && doneCard)}>
       <CardHead to="/alimentacao" title="Alimentação" done={done} total={MEALS.length} />
+      {complete ? <RoutineDone text="Todas as refeições de hoje foram registradas." /> : null}
       <div className="mt-1.5 grid grid-cols-4">
         {MEALS.map((m) => (
           <MealButton key={m} date={today} meal={m} log={index.get(`${today}|${m}`)} />
@@ -192,17 +191,11 @@ export function SupplementToday() {
   const doses = dosesForDay(supplements, versions, index, today, today);
   const s = summarizeDoses(doses);
   const pending = doses.filter((d) => d.status === "pending");
-  if (s.total > 0 && pending.length === 0)
-    return (
-      <RoutineDone
-        to="/suplementacao"
-        text="Todos os suplementos programados para hoje foram registrados."
-      />
-    );
+  const complete = s.total > 0 && pending.length === 0;
   const takeAll = () =>
     all.mutate({ supplementIds: pending.map((d) => d.supplement.id), date: today });
   return (
-    <Card className={s.total > 0 ? "pb-2" : undefined}>
+    <Card className={cn(s.total > 0 && "pb-2", complete && doneCard)}>
       <CardHead
         to="/suplementacao"
         title="Suplementação"
@@ -220,6 +213,9 @@ export function SupplementToday() {
           ) : undefined
         }
       />
+      {complete ? (
+        <RoutineDone text="Todos os suplementos programados para hoje foram registrados." />
+      ) : null}
       {s.total === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">
           {supplements.some((x) => !x.deleted_on)

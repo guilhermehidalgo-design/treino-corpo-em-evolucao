@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Início: cards de Alimentação e Suplementação ficam verdes com "Rotina concluída!" quando tudo do dia foi registrado, mantendo as marcações; voltam ao normal à meia-noite.
+
 - [x] Renomear o aplicativo para EVOLUA, com a frase UMA VIDA EM MOVIMENTO.
 - [x] Publicação da nova identidade solicitada no endereço evolua-em-movimento.lovable.app.
 
