@@ -1,7 +1,7 @@
 # Roadmap
 
 - [x] Renomear o aplicativo para EVOLUA, com a frase UMA VIDA EM MOVIMENTO.
-- [ ] Publicar a nova identidade no endereço evolua-em-movimento.lovable.app.
+- [x] Publicação da nova identidade solicitada no endereço evolua-em-movimento.lovable.app.
 
 - [ ] Testar no navegador as telas antigas (ficha, registrar treino, histórico, progressão, peso).
 - [x] Etapas 2 e 3 (Suplementação e Alimentação): telas `/suplementacao` e `/alimentacao`, as duas abas na barra inferior e os cards "Suplementação de hoje" e "Alimentação de hoje" no Início. Testado no navegador (celular 375 px).
