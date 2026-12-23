@@ -137,7 +137,7 @@ export function Onboarding({ userId }: { userId: string }) {
     <form
       onSubmit={submit}
       noValidate
-      className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-3"
+      className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)]"
     >
       <header className="flex h-11 items-center gap-3">
         {step > 0 ? (

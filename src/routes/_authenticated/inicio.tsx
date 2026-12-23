@@ -11,7 +11,7 @@ import {
 import { useMemo, useState } from "react";
 import { FormDialog } from "@/components/dialogs";
 import { Sparkline } from "@/components/line-chart";
-import { Card, DeltaBadge, toneOf } from "@/components/mt";
+import { Card } from "@/components/mt";
 import { WorkoutCalendar } from "@/components/workout-calendar";
 import { MealToday, SupplementToday } from "@/components/quick-log";
 import { Runner } from "@/components/icons";
@@ -45,13 +45,11 @@ import { groupByDate, sumTotals, workoutTotals } from "@/lib/derive";
 import {
   callName,
   addDaysStr,
-  dayStr,
   fmtDayMonth,
   fmtKg,
   fmtNum,
   fmtShort,
   fmtSigned,
-  parseDay,
   todayStr,
 } from "@/lib/format";
 import { pageHead } from "@/lib/head";
@@ -102,6 +100,7 @@ function GoalTile({
   highlight,
   value,
   lines,
+  extra,
 }: {
   icon: LucideIcon;
   title: string;
@@ -110,10 +109,12 @@ function GoalTile({
   highlight: boolean;
   value: React.ReactNode;
   lines: string[];
+  /** Linha a mais, só em telas com espaço para ela. */
+  extra?: string | undefined;
 }) {
   return (
     <Card className="flex h-full items-center gap-2.5 p-3">
-      <Ring percent={percent} className="size-14">
+      <Ring percent={percent} className="size-12 min-[380px]:size-14">
         <p className="text-lg font-extrabold tabular-nums">{value}</p>
       </Ring>
       <div className="min-w-0 flex-1">
@@ -128,13 +129,18 @@ function GoalTile({
           <p
             key={l}
             className={cn(
-              "mt-0.5 text-xs leading-tight tracking-tight",
+              "mt-0.5 text-xs leading-tight tracking-tight whitespace-nowrap",
               highlight && i === 0 ? "font-semibold text-primary" : "text-muted-foreground",
             )}
           >
             {l}
           </p>
         ))}
+        {extra ? (
+          <p className="mt-0.5 hidden text-xs leading-tight tracking-tight whitespace-nowrap text-muted-foreground min-[380px]:block">
+            {extra}
+          </p>
+        ) : null}
       </div>
     </Card>
   );
@@ -156,8 +162,9 @@ function RunWeek() {
       value={n(w.km)}
       lines={[
         !w.goal ? "Definir meta" : w.reached ? "Meta batida!" : `Faltam ${n(w.goal - w.km)} km`,
-        ...(monthSeconds ? [`${fmtHours(monthSeconds)} no mês`] : []),
+        ...(w.goal ? ["na semana"] : []),
       ]}
+      extra={monthSeconds ? `${fmtHours(monthSeconds)} no mês` : undefined}
     />
   );
   // Sem meta, o toque leva direto ao campo da meta de km.
@@ -188,10 +195,7 @@ function Inicio() {
 
   const d = useMemo(() => {
     const ym = today.slice(0, 7);
-    const t = parseDay(today);
-    const prevYm = dayStr(new Date(t.getFullYear(), t.getMonth() - 1, 1)).slice(0, 7);
     const month = sumTotals(workouts.filter((w) => w.workout_date.startsWith(ym)));
-    const prevMonth = sumTotals(workouts.filter((w) => w.workout_date.startsWith(prevYm)));
     const week = weekIndex(today);
     const all = [...history.values()];
     const featured =
@@ -222,7 +226,6 @@ function Inicio() {
     records.sort((a, b) => b.date.localeCompare(a.date));
     return {
       month,
-      prevMonth,
       totalSets: sumTotals(workouts).sets,
       weekCount: workouts.filter((w) => weekIndex(w.workout_date) === week).length,
       streak: weekStreaks(
@@ -458,19 +461,7 @@ function Inicio() {
         ) : null}
       </Card>
 
-      <SummaryCard
-        month={
-          <div className="mt-2 -mb-2 divide-y divide-border">
-            <MonthRow
-              label="Treinos realizados"
-              cur={d.month.workouts}
-              prev={d.prevMonth.workouts}
-            />
-            <MonthRow label="Séries realizadas" cur={d.month.sets} prev={d.prevMonth.sets} />
-            <MonthRow label="Volume" cur={d.month.volume} prev={d.prevMonth.volume} unit=" kg" />
-          </div>
-        }
-      />
+      <SummaryCard />
 
       <Card>
         <WorkoutCalendar days={new Set(d.byDate.keys())} runDays={runDays} onDay={openDay} />
@@ -538,40 +529,6 @@ function DayDialog({
         ))}
       </div>
     </FormDialog>
-  );
-}
-
-function MonthRow({
-  label,
-  cur,
-  prev,
-  unit = "",
-}: {
-  label: string;
-  cur: number;
-  prev: number;
-  unit?: string;
-}) {
-  const diff = cur - prev;
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-2.5">
-      <div className="min-w-0">
-        <p className="truncate text-sm">{label}</p>
-        <p className="truncate text-xs text-subtle">
-          mês anterior: {fmtNum(prev, 0)}
-          {unit}
-        </p>
-      </div>
-      <p className="text-lg font-bold tabular-nums">
-        {fmtNum(cur, 0)}
-        {unit}
-      </p>
-      <DeltaBadge tone={toneOf(diff)}>
-        {fmtSigned(diff, 0)}
-        {unit}
-        {prev > 0 ? ` (${fmtSigned((diff / prev) * 100, 0)}%)` : ""}
-      </DeltaBadge>
-    </div>
   );
 }
 

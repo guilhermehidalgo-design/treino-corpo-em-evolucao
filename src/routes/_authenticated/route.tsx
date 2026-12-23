@@ -147,7 +147,12 @@ function AppShell() {
     (pathname.startsWith("/registrar") && search.includes("ficha="));
 
   return (
-    <div className="mx-auto min-h-dvh max-w-xl px-4 pt-1">
+    <div className="mx-auto min-h-dvh max-w-xl px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
+      {/* Faixa da barra do celular (hora, bateria): o conteúdo rolando passa por baixo dela, sem embaçar. */}
+      <div
+        aria-hidden
+        className="fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-background"
+      />
       <AchievementToasts userId={user.id} />
       <main className={filling ? "" : "pb-24"}>
         {/* Virou o dia com o app aberto: a tela é montada de novo com a data certa (menos no meio de um treino). */}

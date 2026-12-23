@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MealLog } from "@/lib/calc";
 import type { Run } from "@/lib/runs";
-import { weekSummary } from "@/lib/week";
+import { monthSummary, weekSummary } from "@/lib/week";
 
 const run = (date: string, distance_km: number): Run => ({
   id: date,
@@ -48,5 +48,16 @@ describe("resumo da semana", () => {
     expect(s.workouts).toEqual({ cur: 0, prev: 2 });
     expect(s.km.prev).toBe(5);
     expect(s.weight).toEqual({ cur: null, prev: 74.5 });
+  });
+  it("o mês compara com o anterior até o mesmo dia", () => {
+    const s = monthSummary(data, "2026-12-18");
+    expect(s.workouts).toEqual({ cur: 5, prev: 0 });
+    expect(s.km).toEqual({ cur: 19, prev: 0 });
+    expect(s.meals).toEqual({ cur: 2, prev: 0 });
+    expect(s.weight).toEqual({ cur: 74.5, prev: null });
+    const jan = monthSummary(data, "2027-01-10");
+    expect(jan.workouts).toEqual({ cur: 0, prev: 2 });
+    expect(jan.km.prev).toBe(4);
+    expect(jan.weight).toEqual({ cur: null, prev: 74.5 });
   });
 });

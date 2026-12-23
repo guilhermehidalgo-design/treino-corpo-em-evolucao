@@ -138,57 +138,59 @@ function Perfil() {
   return (
     <div>
       <PageHeader title="Meu Perfil" back={false} />
-      <Card>
-        <p className="text-2xl font-bold">{callName(profile) || "Sem nome"}</p>
-        {profile.nickname ? <p className="truncate">{profile.full_name}</p> : null}
-        <p className="truncate text-muted-foreground">{user.email}</p>
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          <Stat label="Idade" value={age ?? "—"} sub={age ? "anos" : undefined} />
-          <Stat
-            label="Altura"
-            value={profile.height_cm === null ? "—" : fmtNum(profile.height_cm, 1)}
-            sub={profile.height_cm === null ? undefined : "cm"}
-          />
-          <Stat
-            label="Peso atual"
-            value={current ? fmtNum(current.weight_kg) : "—"}
-            sub={current ? "kg" : undefined}
-          />
+      {/* Dados da conta e atalhos no mesmo cartão. */}
+      <Card className="overflow-hidden p-0">
+        <div className="p-4">
+          <p className="text-2xl font-bold">{callName(profile) || "Sem nome"}</p>
+          {profile.nickname ? <p className="truncate">{profile.full_name}</p> : null}
+          <p className="truncate text-muted-foreground">{user.email}</p>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <Stat label="Idade" value={age ?? "—"} sub={age ? "anos" : undefined} />
+            <Stat
+              label="Altura"
+              value={profile.height_cm === null ? "—" : fmtNum(profile.height_cm, 1)}
+              sub={profile.height_cm === null ? undefined : "cm"}
+            />
+            <Stat
+              label="Peso atual"
+              value={current ? fmtNum(current.weight_kg) : "—"}
+              sub={current ? "kg" : undefined}
+            />
+          </div>
         </div>
-      </Card>
-
-      <div className="mt-4 space-y-2">
-        <Link
-          to="/conquistas"
-          className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-card p-4"
-        >
-          <Trophy className="size-5 text-primary" strokeWidth={1.5} />
-          <span className="min-w-0">
-            <span className="block font-semibold">Conquistas</span>
-            <span className="block truncate text-sm text-muted-foreground">
-              Nível {achievements.level.level} • {achievements.unlockedCount} de{" "}
-              {achievements.medals.length} medalhas
+        <nav className="divide-y divide-border border-t border-border">
+          <Link
+            to="/conquistas"
+            className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 active:bg-secondary/50"
+          >
+            <Trophy className="size-5 text-primary" strokeWidth={1.5} />
+            <span className="min-w-0">
+              <span className="block font-semibold">Conquistas</span>
+              <span className="block truncate text-sm text-muted-foreground">
+                Nível {achievements.level.level} • {achievements.unlockedCount} de{" "}
+                {achievements.medals.length} medalhas
+              </span>
             </span>
-          </span>
-          <ChevronRight className="size-5 text-muted-foreground" />
-        </Link>
-        <Link
-          to="/peso"
-          className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-card p-4"
-        >
-          <Scale className="size-5 text-primary" strokeWidth={1.5} />
-          <span className="font-semibold">Evolução do Peso</span>
-          <ChevronRight className="size-5 text-muted-foreground" />
-        </Link>
-        <Link
-          to="/progressao"
-          className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-card p-4"
-        >
-          <LineChart className="size-5 text-primary" strokeWidth={1.5} />
-          <span className="font-semibold">Progressão de cargas</span>
-          <ChevronRight className="size-5 text-muted-foreground" />
-        </Link>
-      </div>
+            <ChevronRight className="size-5 text-muted-foreground" />
+          </Link>
+          <Link
+            to="/peso"
+            className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 active:bg-secondary/50"
+          >
+            <Scale className="size-5 text-primary" strokeWidth={1.5} />
+            <span className="font-semibold">Evolução do Peso</span>
+            <ChevronRight className="size-5 text-muted-foreground" />
+          </Link>
+          <Link
+            to="/progressao"
+            className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 active:bg-secondary/50"
+          >
+            <LineChart className="size-5 text-primary" strokeWidth={1.5} />
+            <span className="font-semibold">Progressão de cargas</span>
+            <ChevronRight className="size-5 text-muted-foreground" />
+          </Link>
+        </nav>
+      </Card>
 
       <form onSubmit={submit} className="mt-4 space-y-3" noValidate>
         <h2 className="label-caps">Meus dados</h2>

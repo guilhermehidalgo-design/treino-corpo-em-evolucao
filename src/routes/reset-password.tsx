@@ -29,14 +29,16 @@ function ResetPassword() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (password.length < MIN_PASSWORD) return setError(`A senha deve ter pelo menos ${MIN_PASSWORD} caracteres.`);
+    if (password.length < MIN_PASSWORD)
+      return setError(`A senha deve ter pelo menos ${MIN_PASSWORD} caracteres.`);
     if (password !== confirm) return setError("As senhas são diferentes.");
     setError("");
     setBusy(true);
     try {
       // O link do e-mail abre uma sessão de recuperação; sem ela o link é inválido ou expirou.
       const { data } = await supabase.auth.getSession();
-      if (!data.session) return setError("Link inválido ou expirado. Peça um novo link em “Esqueci minha senha”.");
+      if (!data.session)
+        return setError("Link inválido ou expirado. Peça um novo link em “Esqueci minha senha”.");
       const { error: err } = await supabase.auth.updateUser({ password });
       if (err) return setError(authErrorMessage(err));
       toast.success("Senha alterada.");
@@ -47,12 +49,26 @@ function ResetPassword() {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 py-12">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-[max(env(safe-area-inset-top),3rem)] pb-12">
       <Logo />
       <form onSubmit={submit} className="mt-12 space-y-4" noValidate>
         <h1 className="text-3xl font-extrabold tracking-tight">Nova senha</h1>
-        <Field label="Nova senha" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={72} />
-        <Field label="Confirmar nova senha" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} maxLength={72} />
+        <Field
+          label="Nova senha"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          maxLength={72}
+        />
+        <Field
+          label="Confirmar nova senha"
+          type="password"
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          maxLength={72}
+        />
         {error ? (
           <p role="alert" className="rounded-xl bg-secondary px-4 py-3 text-sm">
             {error}
@@ -62,7 +78,11 @@ function ResetPassword() {
           {busy ? "Aguarde…" : "Salvar nova senha"}
         </button>
       </form>
-      <Link to="/auth" search={{ modo: "recuperar" }} className="mt-8 text-center text-muted-foreground">
+      <Link
+        to="/auth"
+        search={{ modo: "recuperar" }}
+        className="mt-8 text-center text-muted-foreground"
+      >
         Pedir um novo link
       </Link>
     </main>
